@@ -115,11 +115,7 @@ function itemKey(item: Pick<QueueItem, 'entity_type' | 'id'>): string {
 function DashboardBrand() {
   const { t } = useI18n();
   return (
-    <Link
-      to="/"
-      className="group flex min-w-0 items-center"
-      aria-label={`${HOTEL.name} — ${t('dash.frontDesk')}`}
-    >
+    <Link to="/" className="group flex min-w-0 items-center">
       <BrandLockup dark compact />
       <span className="ml-2 hidden text-[9px] font-bold uppercase tracking-[0.24em] text-white/55 sm:inline sm:ml-3">
         {t('dash.frontDesk')}
@@ -146,7 +142,7 @@ function LanguageButton() {
       type="button"
       onClick={toggleLanguage}
       aria-label={`EN | SW — ${t('header.language')}`}
-      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-white/[0.08] px-3 text-[10px] font-bold uppercase tracking-[0.12em] text-white ring-1 ring-white/10 transition hover:bg-white/[0.12]"
+      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-white/[0.08] px-2 text-[10px] font-bold uppercase tracking-[0.12em] text-white ring-1 ring-white/10 transition hover:bg-white/[0.12] sm:px-3"
     >
       <span className={language === 'en' ? 'text-gold' : 'text-white/60'}>EN</span>
       <span className="text-white/55">|</span>
@@ -847,7 +843,7 @@ function FrontDeskBoard({ user }: { user: User }) {
     <div className="min-h-screen bg-[#071a14]">
       <main className="min-h-screen">
         <header className="border-b border-white/10 bg-forest-dark">
-          <div className="mx-auto flex min-h-[68px] max-w-[1440px] items-center justify-between gap-4 px-4 lg:px-8">
+          <div className="mx-auto flex min-h-[68px] max-w-[1440px] items-center justify-between gap-2 px-4 sm:gap-4 lg:px-8">
             <div className="flex items-center gap-6">
               <DashboardBrand />
               <div className="hidden h-8 w-px bg-white/10 md:block" />
@@ -860,7 +856,7 @@ function FrontDeskBoard({ user }: { user: User }) {
               </div>
             </div>
 
-            <div className="flex items-center gap-2 sm:gap-3">
+            <div className="flex items-center gap-1.5 sm:gap-3">
               <Link
                 to="/content-review"
                 className="hidden min-h-[40px] items-center gap-1.5 rounded-full border border-white/15 px-3 text-[11px] font-semibold text-white/70 transition hover:border-white/30 hover:text-white sm:inline-flex"
@@ -872,7 +868,7 @@ function FrontDeskBoard({ user }: { user: User }) {
               </Link>
               <LanguageButton />
               <ViewSiteLink />
-              <div className="flex items-center gap-2.5 rounded-full bg-white/[0.08] py-1 pl-1 pr-2 ring-1 ring-white/10">
+              <div className="flex items-center gap-2 rounded-full bg-white/[0.08] py-1 pl-1 pr-1 ring-1 ring-white/10 sm:gap-2.5 sm:pr-2">
                 <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gold text-[11px] font-extrabold text-forest-dark">
                   {initialsFor(user)}
                 </span>

@@ -69,7 +69,7 @@ def test_creates_named_staff_without_usable_passwords(write_csv):
     assert amina.is_active is True
     assert amina.is_superuser is False
     assert amina.has_usable_password() is False
-    assert amina.check_password("ChangeMe-2026!") is False
+    assert amina.check_password(amina.username) is False
     assert not get_user_model().objects.get(username="maya").has_usable_password()
     assert "changepassword" in output
     assert "Created 2 account(s)" in output

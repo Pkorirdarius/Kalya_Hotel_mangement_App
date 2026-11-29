@@ -64,7 +64,6 @@ export function Logo({ dark = false, onClick }: LogoProps) {
     <Link
       to="/"
       onClick={onClick}
-      aria-label={`${HOTEL.name} — ${HOTEL.logo.subline}`}
       className="group flex min-w-0 items-center"
     >
       <BrandLockup dark={dark} compact />
