@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from '../components/LocalizedLink';
 import { usePageMeta } from '../components/Page';
 import { useI18n } from '../i18n-context';
 
@@ -35,7 +35,7 @@ const ARTICLES: Article[] = [
     titleKey: 'offer.ngo.title',
     tagKey: 'offer.ngo.tag',
     bodyKey: 'article.ngo.body',
-    image: 'https://images.unsplash.com/photo-1521737604893-d14cc237f11d?auto=format&fit=crop&w=1200&q=85',
+    image: '/images/article-ngo.webp',
     alt: 'NGO team meeting around a table',
     date: '2026-11-01',
     metaKey: 'offer.ngo.price',
@@ -49,7 +49,7 @@ const ARTICLES: Article[] = [
     titleKey: 'offer.brunch.title',
     tagKey: 'offer.brunch.tag',
     bodyKey: 'article.brunch.body',
-    image: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1200&q=85',
+    image: '/images/article-brunch.webp',
     alt: 'A generous Sunday brunch spread',
     date: '2026-11-08',
     metaKey: 'offer.brunch.price',
@@ -63,8 +63,8 @@ const ARTICLES: Article[] = [
     titleKey: 'offer.meetings.title',
     tagKey: 'offer.meetings.tag',
     bodyKey: 'article.meetings.body',
-    image: 'https://images.unsplash.com/photo-1505373877841-8d25f7d46678?auto=format&fit=crop&w=1200&q=85',
-    alt: 'Kilele Hall set for a workshop',
+    image: '/images/conference-hero.webp',
+    alt: 'A conference hall set for a workshop',
     date: '2026-10-20',
     metaKey: 'offer.meetings.price',
     excerptKey: 'offer.meetings.description',
@@ -113,7 +113,7 @@ const FEATURED = {
   titleKey: 'offer.longStay.title',
   tagKey: 'offer.longStay.tag',
   bodyKey: 'article.longStay.body',
-  image: 'https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=1400&q=85',
+  image: '/images/room-mara-2.webp',
   ctaTo: '/booking?offer=long-stay',
   ctaLabelKey: 'offer.longStay.cta',
 };
@@ -265,7 +265,7 @@ export function OffersPage() {
                 <img
                   src={article.image}
                   alt={t(article.alt)}
-                  className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
+                  className="h-full w-full object-cover transition-[transform,opacity] duration-300 ease-out group-hover:scale-105"
                   loading="lazy"
                 />
                 <span

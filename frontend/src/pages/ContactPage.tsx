@@ -142,7 +142,7 @@ export function ContactPage() {
             </div>
           </div>
           <img
-            src="https://images.unsplash.com/photo-1445019980597-93fa8acb246c?auto=format&fit=crop&w=1400&q=85"
+            src="/images/hero-exterior.webp"
             alt={t('contact.heroAlt')}
             className="aspect-[5/4] w-full rounded-[28px] object-cover shadow-lift"
             fetchPriority="high"
@@ -349,12 +349,6 @@ export function ContactPage() {
                     local_parking
                   </span>
                   <span>{t('contact.parking')}</span>
-                </span>
-                <span className="pill bg-white/10 text-white ring-1 ring-white/15">
-                  <span className="material-symbols-outlined text-[14px] text-gold" aria-hidden="true">
-                    airport_shuttle
-                  </span>
-                  <span>{t('contact.transfer')}</span>
                 </span>
               </div>
             </div>
