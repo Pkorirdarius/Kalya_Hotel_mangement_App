@@ -32,28 +32,18 @@ const ROOM_DETAILS: RoomDetail[] = [
     pill: 'bg-cream/95 text-forest',
     pillIcon: 'star',
     pillKey: 'room.popular',
-    images: [
-      {
-        src: '/images/room-standard.webp',
-        alt: 'Superior Room with king bed and writing desk',
-      },
-      {
-        src: '/images/offer-longstay.webp',
-        alt: 'Superior Room in warm evening light',
-      },
-      {
-        src: '/images/room-gallery-3.webp',
-        alt: 'Superior Room bathroom and bed detail',
-      },
-      {
-        src: '/images/room-gallery-4.webp',
-        alt: 'Superior Room seating corner',
-      },
-    ],
+    images: roomPhotos('Superior Room', [
+      '/images/room-standard.webp',
+      '/images/room-superior-2.webp',
+      '/images/room-superior-3.webp',
+      '/images/room-superior-4.webp',
+      '/images/room-superior-5.webp',
+      '/images/room-superior-6.webp',
+    ]),
     amenities: [
       ...SHARED_AMENITIES,
       { icon: 'bed', key: 'amenities.orthopedic' },
-      { icon: 'balcony', key: 'amenities.spacious' },
+      { icon: 'square_foot', key: 'amenities.spacious' },
     ],
   },
   {
@@ -62,28 +52,23 @@ const ROOM_DETAILS: RoomDetail[] = [
     pill: 'bg-gold text-forest-dark',
     pillIcon: 'check_circle',
     pillKey: 'room.spacious',
-    images: [
-      {
-        src: '/images/room-deluxe.webp',
-        alt: 'Deluxe Room with queen bed',
-      },
-      {
-        src: '/images/room-deluxe-2.webp',
-        alt: 'Deluxe Room reading corner',
-      },
-      {
-        src: '/images/room-deluxe-3.webp',
-        alt: 'Deluxe Room bathroom detail',
-      },
-      {
-        src: '/images/room-deluxe-4.webp',
-        alt: 'Deluxe Room seating area',
-      },
-    ],
+    images: roomPhotos('Deluxe Room', [
+      '/images/room-deluxe.webp',
+      '/images/room-deluxe-2.webp',
+      '/images/room-deluxe-3.webp',
+      '/images/room-deluxe-4.webp',
+      '/images/room-deluxe-5.webp',
+      '/images/room-deluxe-6.webp',
+      '/images/room-deluxe-7.webp',
+      ['/images/room-deluxe-8.webp', 'Deluxe Room with balcony'],
+      ['/images/room-deluxe-9.webp', 'Deluxe Room with balcony'],
+      ['/images/room-deluxe-10.webp', 'Deluxe Room with balcony'],
+      ['/images/room-deluxe-11.webp', 'Deluxe Room with balcony'],
+    ]),
     amenities: [
       ...SHARED_AMENITIES,
       { icon: 'bed', key: 'amenities.orthopedic' },
-      { icon: 'balcony', key: 'amenities.spacious' },
+      { icon: 'square_foot', key: 'amenities.spacious' },
       { icon: 'kitchen', key: 'amenities.fridge' },
       { icon: 'balcony', key: 'amenities.balcony' },
     ],
@@ -94,29 +79,19 @@ const ROOM_DETAILS: RoomDetail[] = [
     pill: 'bg-cream/95 text-forest',
     pillIcon: 'group',
     pillKey: 'room.shared',
-    images: [
-      {
-        src: '/images/room-gallery-3.webp',
-        alt: 'Twin Room with two single beds',
-      },
-      {
-        src: '/images/room-gallery-4.webp',
-        alt: 'Twin Room seating corner',
-      },
-      {
-        src: '/images/room-deluxe-2.webp',
-        alt: 'Twin Room bathroom detail',
-      },
-      {
-        src: '/images/room-standard.webp',
-        alt: 'Twin Room prepared for guests',
-      },
-    ],
+    // No Twin Room photos have been supplied yet; these are the original
+    // placeholders and stay in place until the real images are added.
+    images: roomPhotos('Twin Room', [
+      '/images/room-gallery-3.webp',
+      '/images/room-gallery-4.webp',
+      '/images/room-twin-3.webp',
+      '/images/room-twin-4.webp',
+    ]),
     amenities: [
       ...SHARED_AMENITIES,
       { icon: 'single_bed', key: 'amenities.singleBeds' },
       { icon: 'bed', key: 'amenities.orthopedic' },
-      { icon: 'balcony', key: 'amenities.spacious' },
+      { icon: 'square_foot', key: 'amenities.spacious' },
       { icon: 'kitchen', key: 'amenities.fridge' },
     ],
   },
@@ -126,24 +101,19 @@ const ROOM_DETAILS: RoomDetail[] = [
     pill: 'bg-gold text-forest-dark',
     pillIcon: 'work',
     pillKey: 'room.vip',
-    images: [
-      {
-        src: '/images/room-mara.webp',
-        alt: 'En-suite Room lounge area with seating for four',
-      },
-      {
-        src: '/images/room-mara-2.webp',
-        alt: 'En-suite Room bedroom',
-      },
-      {
-        src: '/images/room-mara-3.webp',
-        alt: 'En-suite Room kitchenette and dining table',
-      },
-      {
-        src: '/images/room-deluxe-4.webp',
-        alt: 'En-suite Room seating and work corner',
-      },
-    ],
+    images: roomPhotos('En-suite Room', [
+      '/images/room-mara.webp',
+      '/images/room-mara-2.webp',
+      '/images/room-mara-3.webp',
+      '/images/room-mara-4.webp',
+      '/images/room-mara-5.webp',
+      '/images/room-mara-6.webp',
+      '/images/room-mara-7.webp',
+      '/images/room-mara-8.webp',
+      '/images/room-mara-9.webp',
+      '/images/room-mara-10.webp',
+      '/images/room-mara-11.webp',
+    ]),
     amenities: [
       { icon: 'wifi', key: 'amenities.wifi' },
       { icon: 'tv', key: 'amenities.tv' },
@@ -153,7 +123,7 @@ const ROOM_DETAILS: RoomDetail[] = [
       { icon: 'iron', key: 'amenities.ironingStandBox' },
       { icon: 'door_front', key: 'amenities.smartCardDoors' },
       { icon: 'bed', key: 'amenities.orthopedic' },
-      { icon: 'balcony', key: 'amenities.spacious' },
+      { icon: 'square_foot', key: 'amenities.spacious' },
       { icon: 'kitchen', key: 'amenities.fridge' },
       { icon: 'microwave', key: 'amenities.microwave' },
       { icon: 'countertops', key: 'amenities.miniKitchenette' },
@@ -165,6 +135,16 @@ const ROOM_DETAILS: RoomDetail[] = [
 
 function thumbnailSrc(src: string): string {
   return src.replace(/\.webp$/, '-thumb.webp');
+}
+
+type PhotoSource = string | readonly [src: string, alt: string];
+
+function roomPhotos(room: string, sources: PhotoSource[]): Array<{ src: string; alt: string }> {
+  return sources.map((source) =>
+    typeof source === 'string'
+      ? { src: source, alt: room }
+      : { src: source[0], alt: source[1] },
+  );
 }
 
 function RoomCard({ room, detail }: { room: RoomType; detail: RoomDetail }) {

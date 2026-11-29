@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react';
+import { HallCarousel } from '../components/HallCarousel';
 import { HoneypotField } from '../components/HoneypotField';
 import { usePageMeta } from '../components/Page';
 import { useToast } from '../components/ToastProvider';
 import { useI18n } from '../i18n-context';
-import { CONFERENCE_HALLS, HOTEL, whatsappHref } from '../config/hotel';
+import { CONFERENCE_HALLS, whatsappHref } from '../config/hotel';
 import type { ConferenceEnquiry } from '../lib/api/types';
 import { useFormGuard } from '../lib/forms/useFormGuard';
 import { errorMessage, fieldErrors } from '../lib/query/errors';
@@ -279,7 +280,7 @@ export function ConferencePage() {
             </div>
           </div>
           <img
-            src="https://images.unsplash.com/photo-1505373877841-8d25f7d46678?auto=format&fit=crop&w=1400&q=85"
+            src="/images/conference-hero.webp"
             alt={t('conference.heroAlt')}
             className="aspect-[5/4] w-full rounded-[28px] object-cover shadow-lift"
             fetchPriority="high"
@@ -293,25 +294,8 @@ export function ConferencePage() {
           <h2 className="heading mt-3">{t('conference.halls.title')}</h2>
           <p className="mt-3 text-sm leading-relaxed text-muted">{t('conference.halls.text')}</p>
         </div>
-        <div className="mt-7 grid gap-4 sm:grid-cols-3">
-          {HOTEL.facilities.hallNames.map((name) => (
-            <div key={name} className="card p-5">
-              <span className="icon-tile">
-                <span className="material-symbols-outlined" aria-hidden="true">
-                  co_present
-                </span>
-              </span>
-              <h3 className="mt-4 text-[15px] font-bold text-forest">{name}</h3>
-              <p className="mt-2 text-[12px] leading-relaxed text-muted">
-                {t('conference.halls.cardText')}
-              </p>
-              {!conferencePricesConfirmed ? (
-                <a href="#book" className="mt-3 inline-block text-[12px] font-bold text-gold-deep underline underline-offset-2">
-                  {t('conference.requestQuotation')}
-                </a>
-              ) : null}
-            </div>
-          ))}
+        <div className="mt-7">
+          <HallCarousel showQuote={!conferencePricesConfirmed} />
         </div>
       </section>
 

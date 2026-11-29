@@ -142,7 +142,7 @@ export function ContactPage() {
             </div>
           </div>
           <img
-            src="https://images.unsplash.com/photo-1445019980597-93fa8acb246c?auto=format&fit=crop&w=1400&q=85"
+            src="/images/hero-exterior.webp"
             alt={t('contact.heroAlt')}
             className="aspect-[5/4] w-full rounded-[28px] object-cover shadow-lift"
             fetchPriority="high"

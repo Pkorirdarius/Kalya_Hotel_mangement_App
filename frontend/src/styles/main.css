@@ -297,3 +297,19 @@ html[lang='en'] .lang-sw {
     contain-intrinsic-size: auto 600px;
   }
 }
+
+/* The landing-page slideshow crossfades with Tailwind's 300ms opacity
+   transition; this gentle zoom only runs while a slide is in front. The
+   global reduced-motion override above stops it for visitors who ask for it. */
+@keyframes heroSlideZoom {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.08);
+  }
+}
+
+.hero-slide-zoom {
+  animation: heroSlideZoom 6500ms linear both;
+}

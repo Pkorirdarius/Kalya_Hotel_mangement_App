@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from '../components/LocalizedLink';
 import { BookingSearchForm } from '../components/BookingSearchForm';
 import { NewsletterForm } from '../components/NewsletterForm';
@@ -10,6 +10,65 @@ import { ROOMS } from '../types';
 function thumbnailSrc(src: string): string {
   return src.replace(/\.webp$/, '-thumb.webp');
 }
+
+const HERO_SLIDES = [
+  {
+    src: '/images/hero-home.webp',
+    label: 'home.hero.slide.building.label',
+    title: 'home.hero.slide.building.title',
+    alt: 'home.hero.slide.buildingAlt',
+  },
+  {
+    src: '/images/hero-exterior.webp',
+    label: 'home.hero.slide.exterior.label',
+    title: 'home.hero.slide.exterior.title',
+    alt: 'home.hero.slide.exteriorAlt',
+  },
+  {
+    src: '/images/hero-hall.webp',
+    label: 'home.hero.slide.hall.label',
+    title: 'home.hero.slide.hall.title',
+    alt: 'home.hero.slide.hallAlt',
+  },
+  {
+    src: '/images/hero-parking.webp',
+    label: 'home.hero.slide.parking.label',
+    title: 'home.hero.slide.parking.title',
+    alt: 'home.hero.slide.parkingAlt',
+  },
+  {
+    src: '/images/hero-parking-2.webp',
+    label: 'home.hero.slide.parking.label',
+    title: 'home.hero.slide.parking.title',
+    alt: 'home.hero.slide.parkingAlt',
+  },
+  {
+    src: '/images/hero-parking-3.webp',
+    label: 'home.hero.slide.parking.label',
+    title: 'home.hero.slide.parking.title',
+    alt: 'home.hero.slide.parkingAlt',
+  },
+  {
+    src: '/images/hero-frontdesk.webp',
+    label: 'home.hero.slide.frontdesk.label',
+    title: 'home.hero.slide.frontdesk.title',
+    alt: 'home.hero.slide.frontdeskAlt',
+  },
+  {
+    src: '/images/hero-extra-1.webp',
+    label: 'home.hero.slide.extra1.label',
+    title: 'home.hero.slide.extra1.title',
+    alt: 'home.hero.slide.extra1Alt',
+  },
+  {
+    src: '/images/hero-extra-2.webp',
+    label: 'home.hero.slide.extra2.label',
+    title: 'home.hero.slide.extra2.title',
+    alt: 'home.hero.slide.extra2Alt',
+  },
+] as const;
+
+const HERO_SLIDE_INTERVAL_MS = 3000;
 
 const WHY_CARDS = [
   { icon: 'sell', title: 'home.why.best.title', text: 'home.why.best.text' },
@@ -81,8 +140,8 @@ const FACILITIES = [
 
 const OFFERS = [
   {
-    image: '/images/offer-longstay.webp',
-    alt: 'A calm hotel bedroom prepared for a long stay',
+    image: '/images/room-mara-2.webp',
+    alt: 'A calm en-suite bedroom prepared for a long stay',
     tag: 'offer.longStay.tag',
     tagClass: 'bg-gold text-forest-dark',
     title: 'offer.longStay.title',
@@ -103,7 +162,7 @@ const OFFERS = [
     href: '/booking?offer=ngo',
   },
   {
-    image: '/images/offer-dining.webp',
+    image: '/images/facility-restaurant.webp',
     alt: 'Sunday brunch spread with fresh fruit and pastries',
     tag: 'offer.brunch.tag',
     tagClass: 'bg-gold text-forest-dark',
@@ -174,6 +233,17 @@ export function HomePage() {
   const carouselRef = useRef<HTMLDivElement>(null);
   const prevRef = useRef<HTMLButtonElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
+  const [activeSlide, setActiveSlide] = useState(0);
+
+  useEffect(() => {
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduceMotion) return;
+    const timer = window.setInterval(
+      () => setActiveSlide((index) => (index + 1) % HERO_SLIDES.length),
+      HERO_SLIDE_INTERVAL_MS,
+    );
+    return () => window.clearInterval(timer);
+  }, []);
 
   const scrollCarousel = (direction: 1 | -1) => {
     const track = carouselRef.current;
@@ -197,14 +267,22 @@ export function HomePage() {
   return (
     <>
       <section className="relative isolate overflow-hidden bg-forest-dark pb-32 pt-16 text-white md:pb-40 md:pt-24">
-        <img
-          src="/images/hero-home.webp"
-          srcSet="/images/hero-home-mobile.webp 600w, /images/hero-home-900.webp 900w, /images/hero-home.webp 1200w"
-          sizes="100vw"
-          alt={t('home.hero.imageAlt')}
-          fetchPriority="high"
-          className="absolute inset-0 -z-20 h-full w-full object-cover"
-        />
+        <div className="absolute inset-0 -z-20 overflow-hidden">
+          {HERO_SLIDES.map((slide, index) => (
+            <img
+              key={slide.src}
+              src={slide.src}
+              srcSet={`${slide.src.replace(/\.webp$/, '-mobile.webp')} 600w, ${slide.src.replace(/\.webp$/, '-900.webp')} 900w, ${slide.src} 1200w`}
+              sizes="100vw"
+              alt={t(slide.alt)}
+              loading={index === 0 ? 'eager' : 'lazy'}
+              fetchPriority={index === 0 ? 'high' : undefined}
+              className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ease-out ${
+                index === activeSlide ? 'opacity-100 hero-slide-zoom' : 'opacity-0'
+              }`}
+            />
+          ))}
+        </div>
         <div className="absolute inset-0 -z-10 bg-gradient-to-b from-forest-dark/80 via-forest-dark/45 to-forest-dark/90" />
         <div className="container-page relative animate-fade-up">
           <div className="flex items-center gap-3">
@@ -246,6 +324,39 @@ export function HomePage() {
                 </span>
                 <span>{t('home.hero.parking')}</span>
               </span>
+            </div>
+          </div>
+
+          <div className="mt-10 flex flex-wrap items-end justify-between gap-6 border-t border-white/15 pt-6">
+            <div key={activeSlide} className="animate-fade-in">
+              <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-gold">
+                {t(HERO_SLIDES[activeSlide].label)}
+              </p>
+              <p className="mt-2 font-serif text-xl text-white/90 sm:text-2xl">
+                {t(HERO_SLIDES[activeSlide].title)}
+              </p>
+            </div>
+            <div
+              className="flex items-center gap-1"
+              role="group"
+              aria-label={t('home.hero.slidesLabel')}
+            >
+              {HERO_SLIDES.map((slide, index) => (
+                <button
+                  key={slide.src}
+                  type="button"
+                  onClick={() => setActiveSlide(index)}
+                  aria-label={t(slide.label)}
+                  aria-current={index === activeSlide ? 'true' : undefined}
+                  className="flex h-11 w-8 items-center"
+                >
+                  <span
+                    className={`h-1.5 w-full rounded-full transition-colors duration-300 ${
+                      index === activeSlide ? 'bg-gold' : 'bg-white/35 hover:bg-white/60'
+                    }`}
+                  />
+                </button>
+              ))}
             </div>
           </div>
         </div>

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from '../components/LocalizedLink';
 import { usePageMeta } from '../components/Page';
 import { whatsappHref } from '../config/hotel';
@@ -7,7 +8,7 @@ import { useI18n } from '../i18n-context';
 const FACILITIES = [
   {
     to: '/dining?venue=restaurant',
-    image: 'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=1400&q=85',
+    image: '/images/dining-restaurant.webp',
     alt: 'home.facilities.restaurantAlt',
     pillClass: 'bg-cream/95 text-forest',
     pillIcon: 'circle',
@@ -37,7 +38,7 @@ const FACILITIES = [
   },
   {
     to: '/conference',
-    image: 'https://images.unsplash.com/photo-1505373877841-8d25f7d46678?auto=format&fit=crop&w=1400&q=85',
+    image: '/images/conference-hero.webp',
     alt: 'home.facilities.hallAlt',
     pillClass: 'bg-gold text-forest-dark',
     pillIcon: 'co_present',
@@ -73,8 +74,15 @@ const EXTRAS = [
   { icon: 'accessible', title: 'facilities.accessible', text: 'facilities.accessible.text' },
 ];
 
+const PARKING_PHOTOS = [
+  '/images/hero-parking.webp',
+  '/images/hero-parking-2.webp',
+  '/images/hero-parking-3.webp',
+] as const;
+
 export function FacilitiesPage() {
   const { t, formatMoney } = useI18n();
+  const [parkingPhoto, setParkingPhoto] = useState(0);
   usePageMeta(t('meta.facilities.title'), t('meta.facilities.description'));
 
   return (
@@ -96,7 +104,7 @@ export function FacilitiesPage() {
           </div>
           <div className="relative">
             <img
-              src="https://images.unsplash.com/photo-1445019980597-93fa8acb246c?auto=format&fit=crop&w=1600&q=85"
+              src="/images/hero-exterior.webp"
               alt={t('facilities.heroAlt')}
               className="aspect-[5/4] w-full rounded-[28px] object-cover shadow-lift"
             />
@@ -201,6 +209,55 @@ export function FacilitiesPage() {
                     <p className="mt-1 text-[11px] text-muted">{t(extra.text)}</p>
                   </div>
                 </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="section">
+        <div className="container-page grid gap-6 lg:grid-cols-[0.7fr_1.3fr] lg:items-center">
+          <div>
+            <p className="eyebrow">{t('home.hero.slide.parking.label')}</p>
+            <h2 className="heading mt-3">{t('home.hero.slide.parking.title')}</h2>
+            <p className="mt-3 text-sm leading-relaxed text-muted">{t('facilities.parking.text')}</p>
+          </div>
+          <div className="card overflow-hidden">
+            <div className="relative aspect-[16/10] overflow-hidden bg-sand">
+              <img
+                src={PARKING_PHOTOS[parkingPhoto]}
+                srcSet={`${PARKING_PHOTOS[parkingPhoto].replace(/\.webp$/, '-mobile.webp')} 600w, ${PARKING_PHOTOS[parkingPhoto].replace(/\.webp$/, '-900.webp')} 900w, ${PARKING_PHOTOS[parkingPhoto]} 1200w`}
+                sizes="(min-width: 1024px) 55vw, 100vw"
+                alt={t('home.hero.slide.parkingAlt')}
+                className="h-full w-full object-cover"
+                loading="lazy"
+              />
+            </div>
+            <div
+              className="flex flex-wrap gap-2 p-4"
+              role="group"
+              aria-label={t('facilities.parking.galleryLabel')}
+            >
+              {PARKING_PHOTOS.map((photo, index) => (
+                <button
+                  key={photo}
+                  type="button"
+                  onClick={() => setParkingPhoto(index)}
+                  aria-label={t('facilities.parking.choosePhoto', { number: index + 1 })}
+                  aria-current={index === parkingPhoto ? 'true' : undefined}
+                  className={`overflow-hidden rounded-xl transition ${
+                    index === parkingPhoto
+                      ? 'ring-2 ring-gold ring-offset-2 ring-offset-white'
+                      : 'opacity-75 ring-1 ring-line hover:opacity-100'
+                  }`}
+                >
+                  <img
+                    src={photo.replace(/\.webp$/, '-thumb.webp')}
+                    alt=""
+                    className="h-14 w-20 object-cover sm:h-16 sm:w-24"
+                    loading="lazy"
+                  />
+                </button>
               ))}
             </div>
           </div>
