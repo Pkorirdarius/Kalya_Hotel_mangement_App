@@ -81,6 +81,9 @@ export default defineConfig(({ mode }) => {
   const brand = hotelFromEnv(loadEnv(mode, process.cwd(), 'VITE_'));
 
   return {
+    // Vercel sets VERCEL=1 at build time; expose it so staff config notices
+    // can distinguish Vercel's SPA rewrite from a same-origin API proxy.
+    envPrefix: ['VITE_', 'VERCEL'],
     plugins: [
       react(),
       brandHtml(brand),

@@ -30,7 +30,11 @@ diagnosis is:
 The repository fix rejects non-JSON success responses as `invalid_response`
 and shows a configuration notice instead of a generic failure. Login/session
 statuses now produce distinct EN/SW messages for “sign in”, “no permission”,
-“server unreachable” and “server error”.
+“server unreachable” and “server error”. The configuration notice is limited
+to Vercel builds (build flag `VERCEL=1` or a `*.vercel.app` hostname): a
+same-origin reverse proxy such as the staging Docker/Nginx stack legitimately
+serves `/api/v1`, and local production-preview E2E builds intercept that path
+with test fixtures.
 
 ## 2. Exact settings ICT must check
 

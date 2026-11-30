@@ -5,17 +5,32 @@ import { API_BASE_URL } from './client';
 export type StaffApiConfigIssue = 'relative-api' | 'insecure-api' | null;
 
 /**
- * A production bundle with a relative API URL will be rewritten to the SPA
- * shell on Vercel. An http:// backend from an https:// site is blocked as
- * mixed content. Both are deployment mistakes, not user errors.
+ * Vercel sets `VERCEL=1` at build time. Preview URLs and custom domains are
+ * covered by that flag; the hostname check also catches `*.vercel.app` previews
+ * built elsewhere.
  */
-export function staffApiConfigIssue(): StaffApiConfigIssue {
+export function isVercelDeployment(): boolean {
+  if (import.meta.env.VERCEL === '1') return true;
+  if (typeof window === 'undefined') return false;
+  return window.location.hostname.endsWith('.vercel.app');
+}
+
+/**
+ * A Vercel bundle with a relative API URL will be rewritten to the SPA shell
+ * and return HTML 200. Same-origin reverse proxies (staging) and local preview
+ * E2E builds may legitimately use `/api/v1`. An http:// backend from an
+ * https:// site is blocked as mixed content everywhere in production.
+ */
+export function staffApiConfigIssue(
+  apiBaseUrl: string = API_BASE_URL,
+  onVercel: boolean = isVercelDeployment(),
+): StaffApiConfigIssue {
   if (!import.meta.env.PROD) return null;
-  if (API_BASE_URL.startsWith('/')) return 'relative-api';
+  if (onVercel && apiBaseUrl.startsWith('/')) return 'relative-api';
   if (
-    API_BASE_URL.startsWith('http://') &&
-    !API_BASE_URL.startsWith('http://localhost') &&
-    !API_BASE_URL.startsWith('http://127.0.0.1')
+    apiBaseUrl.startsWith('http://') &&
+    !apiBaseUrl.startsWith('http://localhost') &&
+    !apiBaseUrl.startsWith('http://127.0.0.1')
   ) {
     return 'insecure-api';
   }
