@@ -2889,7 +2889,8 @@ export interface components {
             readonly amount: number;
             currency?: string;
             phone?: string;
-            provider_reference?: string;
+            /** @default  */
+            provider_reference: string;
             checkout_request_id?: string;
             failure_code?: string;
             failure_message?: string;

@@ -84,6 +84,12 @@ def test_provider_reference_is_unique_per_provider():
     assert other.pk
 
 
+def test_blank_provider_references_are_allowed_for_multiple_payments():
+    first = _payment(provider_reference="")
+    second = _payment(provider_reference="")
+    assert first.pk != second.pk
+
+
 def test_public_id_is_an_unguessable_uuid():
     first = _payment()
     second = _payment()

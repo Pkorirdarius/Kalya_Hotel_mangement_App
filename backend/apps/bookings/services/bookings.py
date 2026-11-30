@@ -225,7 +225,8 @@ def cancel_booking(
     if booking.status == BookingStatus.CONFIRMED:
         if not booking.free_cancellation_until or hotel_now() > booking.free_cancellation_until:
             raise CancellationError(
-                "The free cancellation deadline has passed. Please contact the front desk."
+                "The free cancellation deadline has passed. Contact the front desk: "
+                "with communication, a 50% refund of the total amount paid applies."
             )
     return transition_booking(
         booking,

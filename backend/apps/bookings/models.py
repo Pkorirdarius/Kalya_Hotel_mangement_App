@@ -102,8 +102,7 @@ class Booking(TimeStampedModel):
         max_digits=12, decimal_places=2, default=Decimal("0.00")
     )
     price_breakdown = models.JSONField(default=dict, blank=True)
-    cancellation_cutoff_hours = models.PositiveSmallIntegerField(default=48)
-    free_cancellation_until = models.DateTimeField(null=True, blank=True)
+    cancellation_cutoff_hours = models.PositiveSmallIntegerField(default=24)    free_cancellation_until = models.DateTimeField(null=True, blank=True)
 
     hold_expires_at = models.DateTimeField(null=True, blank=True, db_index=True)
     confirmed_at = models.DateTimeField(null=True, blank=True)

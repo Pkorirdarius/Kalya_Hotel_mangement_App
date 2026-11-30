@@ -314,7 +314,7 @@ export function BookingPage() {
   const taxTotal = activeQuote?.tax_total ?? 0;
   const taxIncluded = activeQuote?.tax_included ?? true;
   const total = activeQuote?.total ?? roomTotal + mealTotal;
-  const cutoffHours = activeQuote?.cancellation_cutoff_hours ?? 48;
+  const cutoffHours = activeQuote?.cancellation_cutoff_hours ?? 24;
   const reference = booking?.reference ?? '';
   const nightLabel = nights === 1 ? t('common.night') : t('common.nights');
   const money = (amount: number) => `KES ${formatMoney(amount)}`;
@@ -896,6 +896,9 @@ export function BookingPage() {
                       <p className="text-[13px] font-bold text-forest">{t('common.freeCancellation')}</p>
                       <p className="mt-1 text-[12px] leading-relaxed text-muted">
                         {t('summary.freeCancel')}
+                      </p>
+                      <p className="mt-1 text-[11px] leading-relaxed text-muted">
+                        {t('summary.cancellationTerms')}
                       </p>
                     </div>
                   </div>
@@ -1749,7 +1752,9 @@ export function BookingPage() {
                   <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                     event_available
                   </span>
-                  <span>{t('summary.freeCancelHours', { hours: cutoffHours })}</span>
+                  <span>
+                    {t('summary.freeCancelHours', { hours: cutoffHours })} {t('summary.cancellationTerms')}
+                  </span>
                 </div>
                 <p className="mt-4 text-[11px] leading-relaxed text-muted">{t('summary.help')}</p>
                 <span className="sr-only">{HOTEL.contact.email}</span>

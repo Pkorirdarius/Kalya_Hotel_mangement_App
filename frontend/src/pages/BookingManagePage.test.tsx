@@ -44,7 +44,7 @@ function bookingBody(overrides: Record<string, unknown> = {}) {
     meal_total: 2400,
     discount_total: 0,
     total: 19400,
-    cancellation_cutoff_hours: 48,
+    cancellation_cutoff_hours: 24,
     free_cancellation_until: '2027-11-29T14:00:00Z',
     hold_expires_at: null,
     can_cancel: true,
@@ -107,7 +107,7 @@ function mockFetch(options: {
             code: 'conflict',
             message:
               options.cancelMessage ??
-              'The free cancellation deadline has passed. Please contact the front desk.',
+              'The free cancellation deadline has passed. Contact the front desk: with communication, a 50% refund of the total amount paid applies.',
             fields: null,
             request_id: null,
           },
@@ -227,7 +227,7 @@ describe('BookingManagePage', () => {
       mockFetch({
         cancelStatus: 409,
         cancelMessage:
-          'The free cancellation deadline has passed. Please contact the front desk.',
+          'The free cancellation deadline has passed. Contact the front desk: with communication, a 50% refund of the total amount paid applies.',
       }),
     );
     const user = userEvent.setup();
@@ -240,7 +240,7 @@ describe('BookingManagePage', () => {
 
     expect(
       await screen.findByRole('alert'),
-    ).toHaveTextContent('The free cancellation deadline has passed. Please contact the front desk.');
+    ).toHaveTextContent('The free cancellation deadline has passed. Contact the front desk: with communication, a 50% refund of the total amount paid applies.');
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Yes, cancel booking' })).toBeInTheDocument(),
     );

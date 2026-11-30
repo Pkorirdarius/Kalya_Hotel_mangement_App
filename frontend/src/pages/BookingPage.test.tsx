@@ -85,7 +85,7 @@ function quoteBody() {
     tax_included: true,
     tax_rate_percent: 0,
     total: 19400,
-    cancellation_cutoff_hours: 48,
+    cancellation_cutoff_hours: 24,
     free_cancellation_until: null,
     available_rooms: 2,
   };

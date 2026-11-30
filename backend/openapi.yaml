@@ -7234,6 +7234,7 @@ components:
           maxLength: 32
         provider_reference:
           type: string
+          default: ''
           maxLength: 120
         checkout_request_id:
           type: string
@@ -7425,7 +7426,9 @@ components:
       - succeeded
       - failed
       - cancelled
+      - expired
       - refunded
+      - partially_refunded
       type: string
       description: |-
         * `initiated` - Initiated
@@ -7433,7 +7436,9 @@ components:
         * `succeeded` - Succeeded
         * `failed` - Failed
         * `cancelled` - Cancelled
+        * `expired` - Expired
         * `refunded` - Refunded
+        * `partially_refunded` - Partially refunded
     PaymentSummary:
       type: object
       properties:

@@ -111,7 +111,7 @@ const entries: Record<string, Entry> = {
   'booking.rooms': { en: 'Rooms', sw: 'Vyumba' },
   'booking.room1': { en: '1 room', sw: 'Chumba 1' },
   'booking.bestRate': { en: 'Best rate guaranteed', sw: 'Bei bora imehakikishiwa' },
-  'booking.freeCancelShort': { en: 'Free cancellation up to 48 hours', sw: 'Kughairi bila malipo hadi saa 48' },
+  'booking.freeCancelShort': { en: 'Free cancellation up to 24 hours', sw: 'Kughairi bila malipo hadi saa 24' },
 
   'home.hero.eyebrow': { en: '{town}, {county} · Since 2026', sw: '{town}, {county} · Tangu 2026' },
   'home.hero.title': { en: 'A warm welcome in the heart of {town}.', sw: 'Karibu sana katikati ya {town}.' },
@@ -183,8 +183,8 @@ const entries: Record<string, Entry> = {
   },
   'home.why.cancel.title': { en: 'Free cancellation', sw: 'Kughairi bila malipo' },
   'home.why.cancel.text': {
-    en: 'Plans change. Cancel up to 48 hours before arrival with no hidden fees.',
-    sw: 'Mipango hubadilika. Ghairi hadi saa 48 kabla ya kuwasili bila ada za siri.',
+    en: 'Plans change. Cancel up to 24 hours before arrival with no hidden fees.',
+    sw: 'Mipango hubadilika. Ghairi hadi saa 24 kabla ya kuwasili bila ada za siri.',
   },
   'home.why.pay.title': { en: 'Pay with M-Pesa or card', sw: 'Lipa kwa M-Pesa au kadi' },
   'home.why.pay.text': {
@@ -373,7 +373,7 @@ const entries: Record<string, Entry> = {
   'rooms.gallery': { en: 'View gallery', sw: 'Tazama picha' },
   'rooms.galleryLabel': { en: 'Room photo gallery', sw: 'Picha za chumba' },
   'rooms.photoLabel': { en: 'Show photo {index}', sw: 'Onyesha picha {index}' },
-  'rooms.freeCancel': { en: 'Free cancellation up to 48 hours before arrival', sw: 'Kughairi bila malipo hadi saa 48 kabla ya kuwasili' },
+  'rooms.freeCancel': { en: 'Free cancellation up to 24 hours before arrival', sw: 'Kughairi bila malipo hadi saa 24 kabla ya kuwasili' },
   'rooms.help.title': { en: 'Not sure which room fits?', sw: 'Hujui chumba kinachofaa?' },
   'rooms.help.text': {
     en: 'Tell us how long you are staying and what you need to get done. We will recommend the right room.',
@@ -406,8 +406,8 @@ const entries: Record<string, Entry> = {
   'booking.eyebrow': { en: 'Book direct', sw: 'Weka nafasi moja kwa moja' },
   'booking.title': { en: 'Your stay, step by step.', sw: 'Kukaa kwako, hatua kwa hatua.' },
   'booking.text': {
-    en: 'Best rate guaranteed. Free cancellation up to 48 hours before arrival. Pay by M-Pesa, card or bank transfer.',
-    sw: 'Bei bora imehakikishiwa. Kughairi bila malipo hadi saa 48 kabla ya kuwasili. Lipa kwa M-Pesa, kadi au uhamisho wa benki.',
+    en: 'Best rate guaranteed. Free cancellation up to 24 hours before arrival. Pay by M-Pesa, card or bank transfer.',
+    sw: 'Bei bora imehakikishiwa. Kughairi bila malipo hadi saa 24 kabla ya kuwasili. Lipa kwa M-Pesa, kadi au uhamisho wa benki.',
   },
   'step.dates': { en: 'Dates', sw: 'Tarehe' },
   'step.room': { en: 'Room', sw: 'Chumba' },
@@ -529,9 +529,13 @@ const entries: Record<string, Entry> = {
   'summary.included': { en: 'Included', sw: 'Imejumuishwa' },
   'summary.total': { en: 'Total', sw: 'Jumla' },
   'summary.deposit': { en: 'Payable today', sw: 'Inayolipwa leo' },
-  'summary.freeCancel': { en: 'Free cancellation until 48 hours before check-in', sw: 'Kughairi bila malipo hadi saa 48 kabla ya kuingia' },
+  'summary.freeCancel': { en: 'Free cancellation until 24 hours before check-in', sw: 'Kughairi bila malipo hadi saa 24 kabla ya kuingia' },
   'summary.freeCancelHours': { en: 'Free cancellation until {hours} hours before check-in', sw: 'Kughairi bila malipo hadi saa {hours} kabla ya kuingia' },
-  'summary.help': { en: 'Need help? Call the front desk on +254 20 765 4321.', sw: 'Unahitaji msaada? Piga mapokezi kwa +254 20 765 4321.' },
+  'summary.cancellationTerms': {
+    en: 'Within 24 hours with notice: 50% refund. No-show: no refund.',
+    sw: 'Ndani ya saa 24 ukiwajulisha: 50% hurejeshwa. Usipofika: hakuna kurejeshewa.',
+  },
+  'summary.help': { en: 'Need help? Call the front desk on 0724724298.', sw: 'Unahitaji msaada? Piga mapokezi kwa 0724724298.' },
   'summary.details': { en: 'Price details', sw: 'Maelezo ya bei' },
   'summary.hide': { en: 'Hide details', sw: 'Ficha maelezo' },
   'booking.step5.title': { en: 'You are booked.', sw: 'Umeweka nafasi.' },
@@ -543,7 +547,7 @@ const entries: Record<string, Entry> = {
   'confirmation.addCalendar': { en: 'Add to calendar', sw: 'Ongeza kwenye kalenda' },
   'confirmation.backHome': { en: 'Back to home', sw: 'Rudi nyumbani' },
   'confirmation.whatsapp': { en: 'Message the front desk', sw: 'Tuma ujumbe kwa mapokezi' },
-  'confirmation.change': { en: 'Need to change something? Call us on +254 20 765 4321.', sw: 'Unahitaji kubadilisha kitu? Tupigie +254 20 765 4321.' },
+  'confirmation.change': { en: 'Need to change something? Call us on 0724724298.', sw: 'Unahitaji kubadilisha kitu? Tupigie 0724724298.' },
   'confirmation.paid': { en: 'Payment received', sw: 'Malipo yamepokelewa' },
   'confirmation.awaitingPayment': { en: 'Payment pending', sw: 'Malipo yanasubiri' },
   'confirmation.confirmedText': { en: 'Your stay is confirmed. A confirmation email is on its way.', sw: 'Kukaa kwako kumethibitishwa. Barua pepe ya uthibitisho inakuja.' },
@@ -590,8 +594,8 @@ const entries: Record<string, Entry> = {
     sw: 'Kughairi bila malipo hadi {date}.',
   },
   'manage.cancelDeadlinePassed': {
-    en: 'The free cancellation deadline was {date}. Contact the front desk to make changes.',
-    sw: 'Muda wa kughairi bila malipo uliisha {date}. Wasiliana na mapokezi kufanya mabadiliko.',
+    en: 'The free cancellation deadline was {date}. Contact the front desk: with communication, a 50% refund of the total amount paid applies.',
+    sw: 'Muda wa kughairi bila malipo uliisha {date}. Wasiliana na mapokezi: ukijulisha, 50% ya jumla ya kiasi ulicholipwa hurejeshwa.',
   },
   'manage.cancel': { en: 'Cancel this booking', sw: 'Ghairi nafasi hii' },
   'manage.cancelConfirmTitle': { en: 'Cancel this booking?', sw: 'Ghairi nafasi hii?' },
@@ -759,8 +763,8 @@ const entries: Record<string, Entry> = {
   },
   'dining.successTitle': { en: 'Your table request is in.', sw: 'Ombi lako la meza limepokelewa.' },
   'dining.successText': {
-    en: 'We will send an SMS confirmation shortly. If you are running late, call us on +254 20 765 4321.',
-    sw: 'Tutatuma uthibitisho wa SMS hivi karibuni. Ukichelewa, tupigie +254 20 765 4321.',
+    en: 'We will send an SMS confirmation shortly. If you are running late, call us on 0724724298.',
+    sw: 'Tutatuma uthibitisho wa SMS hivi karibuni. Ukichelewa, tupigie 0724724298.',
   },
   'dining.reference': { en: 'Reference', sw: 'Kumbukumbu' },
   'dining.another': { en: 'Book another table', sw: 'Weka meza nyingine' },
@@ -888,7 +892,7 @@ const entries: Record<string, Entry> = {
   'availability.limited': { en: 'Few slots', sw: 'Nafasi chache' },
   'availability.full': { en: 'Full', sw: 'Imejaa' },
   'availability.checking': { en: 'Checking…', sw: 'Inaangalia…' },
-  'conference.help': { en: 'Prefer to talk it through? Call +254 20 765 4321.', sw: 'Unapendelea kuzungumza? Piga +254 20 765 4321.' },
+  'conference.help': { en: 'Prefer to talk it through? Call 0724724298.', sw: 'Unapendelea kuzungumza? Piga 0724724298.' },
   'conference.availabilityError': {
     en: 'We could not load live availability. You can still send a request and the events team will confirm.',
     sw: 'Hatukuweza kupakia nafasi za sasa. Bado unaweza kutuma ombi na timu ya hafla itathibitisha.',
@@ -1272,8 +1276,8 @@ const entries: Record<string, Entry> = {
   'journal.green.title': { en: 'A lighter footprint, slowly', sw: 'Nyayo nyepesi, polepole' },
   'journal.green.excerpt': { en: 'The small changes we have made this year — and the ones still to come.', sw: 'Mabadiliko madogo tuliyofanya mwaka huu — na yajayo.' },
   'article.longStay.body': {
-    en: 'Settle into a working rhythm. Stay four nights and the fourth is on us when you book direct — the same room, the same desk, the same team at the front desk.\n\nThe offer includes fibre Wi-Fi, daily housekeeping and free cancellation up to 48 hours before arrival. Breakfast can be added for KES 1,200 per person, per night.\n\nUse the code LONGSTAY when you book, or just choose four nights on the booking page and the rate adjusts automatically.',
-    sw: 'Jipange kwa mzunguko wa kazi. Kaa usiku nne na wa nne ni zawadi yetu ukiweka nafasi moja kwa moja — chumba kilekile, dawati lilelile, timu ileile ya mapokezi.\n\nOfa inajumuisha Wi-Fi ya fibre, usafi wa kila siku na kughairi bila malipo hadi saa 48 kabla ya kuwasili. Kifungua kinywa kinaweza kuongezwa kwa KES 1,200 kwa mtu, kwa usiku.\n\nTumia msimbo LONGSTAY unapoweka nafasi, au chagua usiku nne kwenye ukurasa wa kuweka nafasi na bei itabadilika yenyewe.',
+    en: 'Settle into a working rhythm. Stay four nights and the fourth is on us when you book direct — the same room, the same desk, the same team at the front desk.\n\nThe offer includes fibre Wi-Fi, daily housekeeping and free cancellation up to 24 hours before arrival. Breakfast can be added for KES 1,200 per person, per night.\n\nUse the code LONGSTAY when you book, or just choose four nights on the booking page and the rate adjusts automatically.',
+    sw: 'Jipange kwa mzunguko wa kazi. Kaa usiku nne na wa nne ni zawadi yetu ukiweka nafasi moja kwa moja — chumba kilekile, dawati lilelile, timu ileile ya mapokezi.\n\nOfa inajumuisha Wi-Fi ya fibre, usafi wa kila siku na kughairi bila malipo hadi saa 24 kabla ya kuwasili. Kifungua kinywa kinaweza kuongezwa kwa KES 1,200 kwa mtu, kwa usiku.\n\nTumia msimbo LONGSTAY unapoweka nafasi, au chagua usiku nne kwenye ukurasa wa kuweka nafasi na bei itabadilika yenyewe.',
   },
   'article.ngo.body': {
     en: 'Field teams need a reliable base: secure parking, a generator that keeps the WiFi on, and a front desk that answers at 5am.\n\nNGO staff receive 15% off our Superior Rooms all year. Show your NGO ID at check-in. We can issue a single invoice for a group and hold rooms with a purchase order.\n\nFor teams of five or more, ask about our meeting-room bundle with {hallName} and working lunch.',
@@ -1353,8 +1357,8 @@ const entries: Record<string, Entry> = {
   },
   'meta.booking.title': { en: 'Book Direct — {name}, {town}', sw: 'Weka Nafasi Moja kwa Moja — {name}, {town}' },
   'meta.booking.description': {
-    en: 'Book direct with {name} in {town}. Best rate guaranteed, free cancellation up to 48 hours and M-Pesa, card or bank payment.',
-    sw: 'Weka nafasi moja kwa moja na {name} huko {town}. Bei bora imehakikishiwa, kughairi bure hadi saa 48 na malipo ya M-Pesa, kadi au benki.',
+    en: 'Book direct with {name} in {town}. Best rate guaranteed, free cancellation up to 24 hours and M-Pesa, card or bank payment.',
+    sw: 'Weka nafasi moja kwa moja na {name} huko {town}. Bei bora imehakikishiwa, kughairi bure hadi saa 24 na malipo ya M-Pesa, kadi au benki.',
   },
   'meta.manage.title': { en: 'Manage your booking — {name}', sw: 'Simamia nafasi yako — {name}' },
   'meta.manage.description': {

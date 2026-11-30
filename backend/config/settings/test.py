@@ -2,7 +2,10 @@
 
 import os
 
-os.environ.setdefault("USE_SQLITE", "true")
+# CI runs this same settings module against Postgres so the row-lock tests
+# cannot be skipped. Locally the default stays SQLite unless USE_SQLITE=false.
+if not os.environ.get("CI"):
+    os.environ.setdefault("USE_SQLITE", "true")
 
 from .base import *  # noqa: F401,F403,E402
 

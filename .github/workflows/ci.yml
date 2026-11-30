@@ -27,6 +27,9 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
+      # Required status check: this job runs every backend test on Postgres 16.
+      # Do not add SQLite fallbacks here; row-lock races must execute, not skip.
+      CI: "true"
       USE_SQLITE: "false"
       POSTGRES_DB: hotel
       POSTGRES_USER: hotel
@@ -50,9 +53,42 @@ jobs:
       - name: Migration drift
         working-directory: backend
         run: python manage.py makemigrations --check --dry-run
-      - name: Tests against Postgres
+      - name: Tests against Postgres (no skips allowed)
         working-directory: backend
-        run: python -m pytest -q
+        shell: bash
+        run: |
+          set -o pipefail
+          python -m pytest -q | tee pytest.log
+          if grep -q "skipped" pytest.log; then
+            echo "::error title=Skipped concurrency test::Postgres CI must run every test, including row-lock races."
+            exit 1
+          fi
+      - name: Payment coverage report
+        working-directory: backend
+        run: python -m pytest -q apps/payments --cov=apps/payments --cov-report=term-missing | tee coverage.log && cat coverage.log >> "$GITHUB_STEP_SUMMARY"
+      - name: Django deployment checks
+        working-directory: backend
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.prod
+          SECRET_KEY: ci-only-secret-that-is-long-enough-for-deploy-checks
+          ALLOWED_HOSTS: example.com
+          POSTGRES_DB: hotel
+          POSTGRES_USER: hotel
+          POSTGRES_PASSWORD: hotel
+          POSTGRES_HOST: localhost
+          PAYMENTS_SANDBOX: "false"
+          PAYMENT_SIMULATION_ALLOWED: "false"
+          MPESA_SIMULATE: "false"
+          MPESA_CALLBACK_SECRET: ci-callback-secret
+          CARD_GATEWAY: pesapal
+          CARD_CALLBACK_SECRET: ci-card-secret
+          HOTEL_PHONE: "+254 700 000 000"
+          HOTEL_PHONE_HREF: "tel:+254700000000"
+          HOTEL_EMAIL: stay@example.com
+          HOTEL_ADDRESS: Example, Kenya
+          HOTEL_MAP_QUERY: "Example,Kenya"
+          EMAIL_BACKEND: django.core.mail.backends.smtp.EmailBackend
+        run: python manage.py check --deploy
       - name: Apply migrations for ops dry runs
         working-directory: backend
         run: python manage.py migrate --noinput
