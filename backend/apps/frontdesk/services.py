@@ -15,7 +15,8 @@ from apps.facilities.models import (
     GymDayPass,
     TableBooking,
 )
-from apps.payments.models import Payment
+from apps.payments.models import Payment, PaymentEvent
+from apps.payments.transitions import record_payment_event, transition
 
 from .models import DeskAction
 
@@ -179,10 +180,25 @@ def _booking_confirm(booking: Booking, actor) -> tuple[str, str]:
             provider="bank_transfer", status="pending"
         ).first()
         if payment:
-            payment.status = payment.Status.SUCCEEDED
-            payment.paid_at = timezone.now()
-            payment.failure_message = "Confirmed at front desk"
-            payment.save(update_fields=("status", "paid_at", "failure_message", "updated_at"))
+            transition(
+                payment,
+                Payment.Status.SUCCEEDED,
+                actor=actor,
+                reason="Confirmed at front desk",
+                metadata={"channel": "front_desk_manual_confirmation"},
+                set_fields={
+                    "paid_at": timezone.now(),
+                    "failure_message": "Confirmed at front desk",
+                },
+            )
+            record_payment_event(
+                event_type=PaymentEvent.EventType.MANUAL_CONFIRMATION,
+                payment=payment,
+                to_status=Payment.Status.SUCCEEDED,
+                actor=actor,
+                reason="Front desk marked the bank transfer as received",
+                metadata={"booking": booking.reference},
+            )
         # The state machine treats "payment received" and "confirmed by the
         # front desk" as separate steps, so walk through both explicitly.
         transition_booking(
@@ -260,16 +276,17 @@ def apply_action(
                     .first()
                 )
                 if payment is not None:
-                    payment.status = Payment.Status.PENDING
-                    payment.paid_at = None
-                    payment.failure_message = ""
-                    payment.save(
-                        update_fields=(
-                            "status",
-                            "paid_at",
-                            "failure_message",
-                            "updated_at",
-                        )
+                    transition(
+                        payment,
+                        Payment.Status.PENDING,
+                        actor=actor,
+                        reason="Front desk undid a bank-transfer confirmation",
+                        force=True,  # audited staff correction, not a provider event
+                        metadata={"undo_of": latest.pk},
+                        set_fields={
+                            "paid_at": None,
+                            "failure_message": "",
+                        },
                     )
         else:
             obj.status = previous

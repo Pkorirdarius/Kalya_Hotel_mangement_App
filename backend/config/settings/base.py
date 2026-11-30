@@ -371,6 +371,12 @@ MANAGER_EMAIL = env("MANAGER_EMAIL", default=_email_on_hotel_domain("manager"))
 # Payments and integrations
 # ---------------------------------------------------------------------------
 PAYMENTS_SANDBOX = env.bool("PAYMENTS_SANDBOX", default=False)
+# Independent switches so each method can be disabled without a code deploy.
+PAYMENTS_MPESA_ENABLED = env.bool("PAYMENTS_MPESA_ENABLED", default=True)
+PAYMENTS_CARD_ENABLED = env.bool("PAYMENTS_CARD_ENABLED", default=True)
+PAYMENTS_BANK_ENABLED = env.bool("PAYMENTS_BANK_ENABLED", default=True)
+# A pending STK Push older than this many minutes is queried from Daraja.
+MPESA_QUERY_STALE_MINUTES = env.int("MPESA_QUERY_STALE_MINUTES", default=2)
 # Separate flag for anything that can mark a payment paid without a gateway.
 # Development and test enable it; production forces it off and refuses to start.
 PAYMENT_SIMULATION_ALLOWED = env.bool(

@@ -12,12 +12,35 @@ from apps.bookings.models import Booking, BookingStatus
 from apps.bookings.state import transition_booking
 from apps.common.utils import normalise_kenyan_phone, unique_reference
 
-from .models import Payment, PaymentWebhookEvent
+from .models import Payment, PaymentEvent, PaymentWebhookEvent
 from .providers.base import ProviderResult
-from .providers.card import BankTransferProvider, StubCardProvider
-from .providers.mpesa import MpesaDarajaProvider
+from .providers.registry import (
+    PROVIDERS,
+    ProviderDisabled,
+    get_provider,
+    is_enabled,
+)
+from .refunds import (
+    RefundError,
+    available_for_refund,
+    create_refund,
+    fail_refund,
+    refunded_total,
+    request_provider_refund,
+    settle_refund,
+)
+from .sanitize import mask_phone, redact_payload
+from .transitions import (
+    IllegalTransition,
+    record_payment_event,
+    record_security_event,
+    transition,
+)
 
 logger = logging.getLogger(__name__)
+
+# Kept as an alias for older imports; providers are selected through the registry.
+_redact = redact_payload
 
 
 class PaymentError(ValueError):
@@ -28,58 +51,36 @@ class InvalidCallback(ValueError):
     """The provider payload is not shaped like the callback we expect."""
 
 
-PROVIDERS = {
-    Payment.Provider.MPESA: MpesaDarajaProvider,
-    Payment.Provider.CARD: StubCardProvider,
-    Payment.Provider.BANK_TRANSFER: BankTransferProvider,
-}
-
-
-def get_provider(method: str):
-    """Return the adapter for a payment method.
-
-    Keeping every adapter behind this one lookup means webhooks, status pages
-    and reports all agree on the supported methods.
-    """
+def _provider_or_error(method: str):
+    """Translate a disabled/unknown provider into a guest-safe error."""
 
     try:
-        return PROVIDERS[method]()
-    except KeyError as exc:
-        raise PaymentError("Choose M-Pesa, card or bank transfer.") from exc
-
-
-def _redact(value):
-    if isinstance(value, dict):
-        return {
-            key: (
-                "***"
-                if any(
-                    marker in key.lower()
-                    for marker in ("phone", "msisdn", "name", "email")
-                )
-                else _redact(item)
-            )
-            for key, item in value.items()
-        }
-    if isinstance(value, list):
-        return [_redact(item) for item in value]
-    return value
+        return get_provider(method)
+    except ProviderDisabled as exc:
+        raise PaymentError(str(exc)) from exc
 
 
 def _persist_result(payment: Payment, result: ProviderResult) -> Payment:
-    payment.status = (
-        Payment.Status.PENDING if result.ok else Payment.Status.FAILED
-    )
-    payment.provider_reference = result.provider_reference
-    payment.checkout_request_id = result.checkout_request_id
-    payment.merchant_request_id = result.merchant_request_id
-    payment.failure_code = result.failure_code
-    payment.failure_message = result.failure_message or result.message
-    payment.raw_request = _redact(result.raw_request)
-    payment.raw_response = _redact(result.raw_response)
-    payment.redirect_url = result.redirect_url
-    payment.save()
-    return payment
+    """Persist an initiation result through the audited transition service."""
+
+    target = Payment.Status.PENDING if result.ok else Payment.Status.FAILED
+    fields = {
+        "provider_reference": result.provider_reference,
+        "checkout_request_id": result.checkout_request_id,
+        "merchant_request_id": result.merchant_request_id,
+        "failure_code": result.failure_code,
+        "failure_message": result.failure_message or result.message,
+        "raw_request": _redact(result.raw_request),
+        "raw_response": _redact(result.raw_response),
+        "redirect_url": result.redirect_url,
+    }
+    return transition(
+        payment,
+        target,
+        reason="Payment initiated" if result.ok else "Payment provider rejected request",
+        set_fields=fields,
+        metadata={"provider": payment.provider, "sandbox": result.sandbox},
+    ).payment
 
 
 @transaction.atomic
@@ -90,8 +91,8 @@ def initiate_booking_payment(
     phone: str = "",
     idempotency_key: str | None = None,
 ) -> Payment:
-    if method not in Payment.Provider.values:
-        raise PaymentError("Choose M-Pesa, card or bank transfer.")
+    if method not in Payment.Provider.values or not is_enabled(method):
+        raise PaymentError("That payment method is not available.")
     if booking.status not in (
         BookingStatus.HELD,
         BookingStatus.PENDING_PAYMENT,
@@ -115,8 +116,20 @@ def initiate_booking_payment(
         currency=booking.currency,
         provider=method,
         status=Payment.Status.INITIATED,
-        phone=normalised_phone,
+        phone=mask_phone(normalised_phone),
         idempotency_key=idempotency_key,
+    )
+    record_payment_event(
+        event_type=PaymentEvent.EventType.INITIATED,
+        payment=payment,
+        to_status=Payment.Status.INITIATED,
+        reason="Payment request created by guest",
+        metadata={
+            "purpose": payment.purpose,
+            "provider": payment.provider,
+            "amount": str(payment.amount),
+            "currency": payment.currency,
+        },
     )
 
     if booking.status == BookingStatus.HELD:
@@ -132,11 +145,13 @@ def initiate_booking_payment(
         extend_hold_for_bank_transfer(booking)
         return _persist_result(
             payment,
-            get_provider(method).initiate(payment=payment, phone=normalised_phone),
+            _provider_or_error(method).initiate(
+                payment=payment, phone=normalised_phone
+            ),
         )
 
     try:
-        result = get_provider(method).initiate(
+        result = _provider_or_error(method).initiate(
             payment=payment, phone=normalised_phone
         )
     except Exception as exc:  # provider failure must not 500 the booking
@@ -161,8 +176,8 @@ def initiate_gym_payment(
     if method not in (
         Payment.Provider.MPESA,
         Payment.Provider.CARD,
-    ):
-        raise PaymentError("Online day passes accept M-Pesa or card.")
+    ) or not is_enabled(method):
+        raise PaymentError("That payment method is not available for day passes.")
     if idempotency_key:
         existing = Payment.objects.filter(idempotency_key=idempotency_key).first()
         if existing is not None:
@@ -176,11 +191,23 @@ def initiate_gym_payment(
         amount=gym_pass.amount,
         provider=method,
         status=Payment.Status.INITIATED,
-        phone=normalised_phone,
+        phone=mask_phone(normalised_phone),
         idempotency_key=idempotency_key,
     )
+    record_payment_event(
+        event_type=PaymentEvent.EventType.INITIATED,
+        payment=payment,
+        to_status=Payment.Status.INITIATED,
+        reason="Day-pass payment request created by guest",
+        metadata={
+            "purpose": payment.purpose,
+            "provider": payment.provider,
+            "amount": str(payment.amount),
+            "currency": payment.currency,
+        },
+    )
     try:
-        result = get_provider(method).initiate(
+        result = _provider_or_error(method).initiate(
             payment=payment, phone=normalised_phone
         )
     except Exception as exc:
@@ -204,32 +231,53 @@ def complete_payment(
     failure_message: str = "",
     raw_response: dict | None = None,
 ) -> Payment:
-    # Only the payment row needs the row lock. `select_related` here adds LEFT
-    # OUTER JOINs to nullable booking/gym_pass rows, which Postgres rejects
-    # with "FOR UPDATE cannot be applied to the nullable side of an outer join".
-    payment = Payment.objects.select_for_update().get(pk=payment.pk)
-    terminal = (Payment.Status.SUCCEEDED, Payment.Status.REFUNDED)
-    if payment.status in terminal or (
-        not success and payment.status == Payment.Status.CANCELLED
-    ):
-        return payment
+    current = Payment.objects.get(pk=payment.pk)
+    settled = (
+        Payment.Status.SUCCEEDED,
+        Payment.Status.PARTIALLY_REFUNDED,
+        Payment.Status.REFUNDED,
+    )
+    if current.status in settled:
+        return current
+    if current.status == Payment.Status.FAILED:
+        if success:
+            reason = "Payment succeeded after the earlier attempt had failed."
+            _mark_for_review(current, reason, kind="late_payment")
+        return current
 
     if not success:
-        payment.status = Payment.Status.FAILED
-        payment.failure_code = failure_code or "failed"
-        payment.failure_message = failure_message or "Payment was not completed."
+        if current.status == Payment.Status.CANCELLED:
+            return current
+        fields = {
+            "failure_code": failure_code or "failed",
+            "failure_message": failure_message or "Payment was not completed.",
+        }
         if raw_response:
-            payment.raw_response = _redact(raw_response)
-        payment.save()
-        return payment
+            fields["raw_response"] = _redact(raw_response)
+        return transition(
+            current,
+            Payment.Status.FAILED,
+            reason="Provider reported a failed payment",
+            set_fields=fields,
+            metadata={"provider": current.provider},
+        ).payment
 
-    payment.status = Payment.Status.SUCCEEDED
-    payment.paid_at = timezone.now()
+    fields = {"paid_at": timezone.now()}
     if provider_reference:
-        payment.provider_reference = provider_reference
+        fields["provider_reference"] = provider_reference
     if raw_response:
-        payment.raw_response = _redact(raw_response)
-    payment.save()
+        fields["raw_response"] = _redact(raw_response)
+    result = transition(
+        current,
+        Payment.Status.SUCCEEDED,
+        reason="Payment confirmed by provider",
+        set_fields=fields,
+        metadata={"provider": current.provider},
+    )
+    payment = result.payment
+    if not result.changed:
+        # Duplicate callback: never re-confirm or re-notify the booking.
+        return payment
 
     if payment.booking_id:
         booking = Booking.objects.select_for_update().get(pk=payment.booking_id)
@@ -254,20 +302,18 @@ def complete_payment(
             BookingStatus.PENDING_CONFIRMATION,
             BookingStatus.CONFIRMED,
         ):
-            _mark_for_review(
-                payment,
-                "Payment received after the booking was no longer payable.",
-            )
+            reason = "Payment received after the booking was no longer payable."
+            _mark_for_review(payment, reason, kind="late_payment")
+            _create_late_refund(payment, reason)
     elif payment.gym_pass_id:
         gym_pass = payment.gym_pass
         if gym_pass.status in (
             gym_pass.Status.CANCELLED,
             gym_pass.Status.EXPIRED,
         ):
-            _mark_for_review(
-                payment,
-                "Gym day pass payment arrived after the pass was cancelled or expired.",
-            )
+            reason = "Gym day pass payment arrived after the pass was cancelled or expired."
+            _mark_for_review(payment, reason, kind="late_payment")
+            _create_late_refund(payment, reason)
         elif gym_pass.status != gym_pass.Status.CONFIRMED:
             gym_pass.status = gym_pass.Status.CONFIRMED
             gym_pass.paid_at = payment.paid_at
@@ -281,12 +327,32 @@ def complete_payment(
     return payment
 
 
-def _mark_for_review(payment: Payment, reason: str) -> Payment:
+def _create_late_refund(payment: Payment, reason: str) -> None:
+    """Flag late money for refund; finance settles it with bank evidence."""
+
+    try:
+        create_refund(
+            payment=payment,
+            reason=reason[:255],
+            idempotency_key=f"late-{payment.reference}",
+        )
+    except RefundError:
+        logger.info("Late payment already has a refund: %s", payment.reference)
+
+
+def _mark_for_review(payment: Payment, reason: str, *, kind: str = "late_payment") -> Payment:
     """Flag money that arrived after the booking/pass stopped being payable."""
 
+    payment = Payment.objects.select_for_update().get(pk=payment.pk)
     payment.requires_review = True
     payment.review_reason = reason
     payment.save(update_fields=("requires_review", "review_reason", "updated_at"))
+    record_security_event(
+        kind=kind,
+        detail=reason,
+        payment=payment,
+        metadata={"payment": payment.reference},
+    )
     try:
         from apps.notifications.services import notify_payment_review
 
@@ -310,6 +376,26 @@ def _mpesa_amount_error(payment: Payment, raw_amount) -> str:
             f"M-Pesa callback amount {amount} does not match the expected "
             f"{payment.amount}."
         )
+    return ""
+
+
+def _mpesa_phone_error(payment: Payment, raw_phone) -> str:
+    """Return an error when a callback names a different payer phone.
+
+    Older sandbox callbacks omit PhoneNumber; absence is not a mismatch. When
+    the field is present it must normalise to the phone stored on the payment.
+    """
+
+    if raw_phone in (None, ""):
+        return ""
+    try:
+        normalised = normalise_kenyan_phone(str(raw_phone))
+    except ValueError:
+        return "M-Pesa callback phone number is not a valid Kenyan mobile number."
+    # Only a masked phone is stored. Compare the four digits retained on the
+    # Payment rather than keeping a second copy of the full number.
+    if payment.phone and normalised[-4:] not in payment.phone:
+        return "M-Pesa callback phone number does not match the payer."
     return ""
 
 
@@ -360,8 +446,24 @@ def process_mpesa_callback(payload: dict, *, signature_valid: bool = True) -> Pa
     if not created and event.processed:
         return event
 
+    if not signature_valid:
+        record_security_event(
+            kind="invalid_callback_secret",
+            detail=f"Unauthenticated M-Pesa callback for {checkout_id}",
+            metadata={"checkout_request_id": checkout_id},
+        )
+        event.error = "Callback authentication failed."
+        event.processed = True
+        event.save(update_fields=("processed", "error"))
+        return event
+
     payment = Payment.objects.filter(checkout_request_id=checkout_id).first()
-    if payment is None:
+    if payment is None or payment.provider != Payment.Provider.MPESA:
+        record_security_event(
+            kind="unknown_checkout_request",
+            detail="M-Pesa callback did not match a pending payment",
+            metadata={"checkout_request_id": checkout_id},
+        )
         event.error = "No payment matches this checkout request."
         event.save(update_fields=("error",))
         return event
@@ -375,10 +477,19 @@ def process_mpesa_callback(payload: dict, *, signature_valid: bool = True) -> Pa
 
     if result_code == "0":
         amount_error = _mpesa_amount_error(payment, metadata.get("Amount"))
-        if amount_error:
-            event.error = amount_error
+        phone_error = _mpesa_phone_error(payment, metadata.get("PhoneNumber"))
+        if amount_error or phone_error:
+            error = amount_error or phone_error
+            event.error = error
             event.processed = True
             event.save(update_fields=("processed", "error"))
+            _mark_for_review(payment, error, kind="amount_or_phone_mismatch")
+            record_security_event(
+                kind="amount_or_phone_mismatch",
+                detail=error,
+                payment=payment,
+                metadata={"payment": payment.reference},
+            )
             return event
         if not receipt:
             event.error = "M-Pesa callback did not include a receipt number."
@@ -463,15 +574,42 @@ def process_card_callback(
     if not created and event.processed:
         return event
 
+    if not signature_valid:
+        record_security_event(
+            kind="invalid_card_signature",
+            detail=f"Invalid card webhook signature for {event_id}",
+            metadata={"event_id": event_id},
+        )
+        event.error = "Invalid webhook signature."
+        event.processed = True
+        event.save(update_fields=("processed", "error"))
+        return event
+
     payment = None
     if reference:
         payment = Payment.objects.filter(provider_reference=reference).first()
         if payment is None:
             payment = Payment.objects.filter(reference__iexact=reference).first()
-    if payment is None:
+    if payment is None or payment.provider != Payment.Provider.CARD:
         event.error = "No payment matches this card callback."
         event.save(update_fields=("error",))
         return event
+
+    raw_amount = payload.get("amount") or payload.get("Amount")
+    if status in ("success", "succeeded", "paid", "completed") and raw_amount is not None:
+        amount_error = _mpesa_amount_error(payment, raw_amount)
+        if amount_error:
+            event.error = amount_error
+            event.processed = True
+            event.save(update_fields=("processed", "error"))
+            _mark_for_review(payment, amount_error, kind="amount_mismatch")
+            record_security_event(
+                kind="amount_mismatch",
+                detail=amount_error,
+                payment=payment,
+                metadata={"payment": payment.reference},
+            )
+            return event
 
     if status in ("success", "succeeded", "paid", "completed"):
         complete_payment(

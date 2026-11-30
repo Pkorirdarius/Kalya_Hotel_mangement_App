@@ -1,0 +1,23 @@
+# Implementation decisions — payments and security pipeline
+
+This file records the smallest reasonable assumptions made where the request and the
+existing code differ. Approved hotel decisions must still be recorded in
+`docs/LAUNCH-CHECKLIST.md`; this is an engineering decisions log only.
+
+| # | Area | Decision | Reason / impact |
+| --- | --- | --- | --- |
+| 1 | Existing code | Extend `apps.payments` and the existing booking state machine instead of building a second payments system. | The repo already has working Payment, webhook, idempotency, quote, hold and report code with 247 passing backend tests. |
+| 2 | Public identifiers | Keep `Booking.reference` (`WP-XXXXXX`) and `Payment.reference` (`PAY-XXXXXXXX`) for backward compatibility; add a UUID `Payment.public_id` and accept it on new read/reconciliation endpoints. | Existing guest links and tests use the short references. A UUID gives an unguessable public reference for new integrations without invalidating live links. |
+| 3 | Payment statuses | Keep `initiated/pending/succeeded/failed/cancelled/refunded`; add `expired` and `partially_refunded`. | Renaming statuses would break the frontend contract and existing tests. New refund states are additive. |
+| 4 | Scheduler | Use the existing django-q2 ORM broker and `setup_schedules`; no Celery, Redis or system cron. | django-q2 is already deployed in staging and has a supervised `qcluster` worker. |
+| 5 | Card provider | Keep the stub as the default; add a Pesapal-shaped hosted-checkout adapter selected with `CARD_GATEWAY=pesapal`. DPO/Flutterwave/Paystack/Equity remain configuration swaps behind the same interface. | No live credentials exist. A wrong default must never call a production gateway. |
+| 6 | Card data | Hosted checkout only; no card number, CVV or expiry field will be added to any API or form. | Keeps PCI SAQ A scope. Existing unused translation keys for card fields remain unused. |
+| 7 | Bank transfer | Bank payments stay pending for the configured 24-hour hold. Staff confirmation requires a bank reference or amount, is audited, and can be reversed only inside the existing front-desk undo window. Proof uploads are validated and stored outside the web root. | Matches current operations and the existing undo behaviour. |
+| 8 | Gym passes | Add M-Pesa/card payment to the day-pass page; keep reception payment. No memberships (Release 2). | Business rule: gym memberships are out of scope. |
+| 9 | Conference and restaurant/coffee shop | No payments added. | Business rule: conference is quotation-only; restaurant has no fee; coffee shop is walk-in only. |
+| 10 | HotelPlus | No API integration; continue with manual CSV/Excel exports only. | Vendor contract restricts third-party access. |
+| 11 | Tax/eTIMS | Keep tax fields in the server quote and leave a TODO for KRA eTIMS pending hotel confirmation. | No KRA credentials/requirements have been supplied. |
+| 12 | 2FA/login lockout | Prefer the existing strict DRF login throttle, strong password policy and audit logging; add optional `django-axes`/TOTP only if dependencies are available without breaking CI. | These packages are not installed today; a hard dependency would make the current test environment red. Gap recorded in `docs/SECURITY.md`. |
+| 13 | CSP | Keep report-only CSP until violations are reviewed; do not silently enforce and break booking. | Existing launch checklist deliberately tracks this as an open operational task. |
+| 14 | Migrations | Additive, reversible migrations only. A data migration that resolves duplicate provider references, if any, stores the original in `raw_response` so it can be restored on reverse. | No destructive operation on existing booking data. |
+| 15 | Refunds | Full and partial refunds are calculated server-side from settled, non-failed refunds. Provider APIs are called only when explicitly configured; otherwise the refund is flagged for manual processing. | No live gateway credentials exist; money must not be marked returned without evidence. |
