@@ -13,6 +13,7 @@ import { FacilitiesPage } from '../pages/FacilitiesPage';
 import { GymPage } from '../pages/GymPage';
 import { HomePage } from '../pages/HomePage';
 import { OffersPage } from '../pages/OffersPage';
+import { PaymentCancelPage, PaymentReturnPage } from '../pages/PaymentStatusPage';
 import { PolicyPage } from '../pages/PolicyPage';
 import { RoomsPage } from '../pages/RoomsPage';
 import type { RouteComponentId } from './routes';
@@ -40,4 +41,6 @@ export const SSR_ROUTE_COMPONENTS: Record<RouteComponentId, ComponentType> = {
   cancellation: () => <PolicyPage slug="cancellation" />,
   dashboard: DashboardPage,
   'content-review': ContentConfirmationPage,
+  'payment-return': PaymentReturnPage,
+  'payment-cancel': PaymentCancelPage,
 };

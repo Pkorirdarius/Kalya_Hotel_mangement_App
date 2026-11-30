@@ -18,12 +18,20 @@ describe('route manifest', () => {
       '/booking/manage',
       '/dashboard',
       '/content-review',
+      '/payment/return/:publicId',
+      '/payment/cancel/:publicId',
     ]);
     expect(INDEXABLE_ROUTES.map((route) => route.path)).toContain('/blog');
     expect(SITE_ROUTES.find((route) => route.id === 'blog-post')).toMatchObject({
       path: '/blog/:slug',
       dynamic: true,
     });
+    for (const id of ['payment-return', 'payment-cancel'] as const) {
+      expect(SITE_ROUTES.find((route) => route.id === id)).toMatchObject({
+        indexable: false,
+        dynamic: true,
+      });
+    }
   });
 
   it('maps relative React Router paths', () => {

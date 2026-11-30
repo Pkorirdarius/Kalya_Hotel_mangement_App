@@ -11,7 +11,7 @@ existing code differ. Approved hotel decisions must still be recorded in
 | 3 | Payment statuses | Keep `initiated/pending/succeeded/failed/cancelled/refunded`; add `expired` and `partially_refunded`. | Renaming statuses would break the frontend contract and existing tests. New refund states are additive. |
 | 4 | Scheduler | Use the existing django-q2 ORM broker and `setup_schedules`; no Celery, Redis or system cron. | django-q2 is already deployed in staging and has a supervised `qcluster` worker. |
 | 5 | Card provider | Keep the stub as the default for local/CI; add a Pesapal-shaped hosted-checkout adapter selected with `CARD_GATEWAY=pesapal`. DPO/Flutterwave/Paystack/Equity remain configuration swaps behind the same interface. Production refuses to start while card payments are enabled with the stub. | No live credentials exist. A wrong default must never call a production gateway or silently mark a card payment paid. |
-| 6 | Card data | Hosted checkout only; no card number, CVV or expiry field will be added to any API or form. | Keeps PCI SAQ A scope. Existing unused translation keys for card fields remain unused. |
+| 6 | Card data | Hosted checkout only; no card number, CVV or expiry field exists in any API, form or translation catalogue. | Keeps PCI SAQ A scope. Pre-existing unused card-field translation keys were removed. |
 | 7 | Bank transfer | Bank payments stay pending for the configured 24-hour hold. Staff confirmation requires a bank reference or amount, is audited, and can be reversed only inside the existing front-desk undo window. Proof uploads are validated and stored outside the web root. | Matches current operations and the existing undo behaviour. |
 | 8 | Gym passes | Add M-Pesa/card payment to the day-pass page; keep reception payment. No memberships (Release 2). | Business rule: gym memberships are out of scope. |
 | 9 | Conference and restaurant/coffee shop | No payments added. | Business rule: conference is quotation-only; restaurant has no fee; coffee shop is walk-in only. |
@@ -25,7 +25,32 @@ existing code differ. Approved hotel decisions must still be recorded in
 | 17 | Hotel contact and cancellation | Use `0724724298` (international `+254724724298`) as phone and WhatsApp. Free cancellation is until 24 hours before check-in; cancellation inside 24 hours with communication receives 50% of the total paid; a no-show receives no refund. Online self-service cancellation stays inside the free window, and post-cutoff cases are handled by the front desk through the audited refund service. | Hotel supplied these facts directly. Keeping the staff route for partial refunds prevents an unauthenticated guest from triggering money movement and preserves the existing booking state machine. |
 | 18 | Required CI check | Require the GitHub job named exactly `Backend (Postgres)` in branch protection for `main` and `feat/**`. That job runs the full backend suite on Postgres 16 and fails if any test is skipped, so the concurrency and `transition()` race tests must run. | The workflow can define the job, but branch protection is a repository-admin setting that cannot be committed. This records the exact check name and prevents a SQLite-only green build from masking row-lock regressions. |
 | 19 | M-Pesa fallback and C2B | Query stale STK Push requests every 2 minutes, at most `MPESA_QUERY_MAX_ATTEMPTS` times, through the existing django-q2 worker. C2B (paybill) is opt-in; the account reference is the server's `Payment.reference` truncated to Daraja's 12-character limit. Validation rejects unknown, late, shortcode, amount or payer mismatches; confirmation only settles an exact match. Duplicate receipts, late money and partial payments are flagged for staff review and, where money actually arrived, queued for refund. Callbacks require the shared secret and/or Safaricom IP allow-list. Tests mock every Daraja call. | Safaricom callbacks are unsigned and can arrive late or repeatedly. The server remains the only source of price and payer truth, and no test or default configuration can contact the live API. |
-| 20 | Preserved Phase 3 work | Hosted-card Phase 3 is preserved as commit `e26239c` on `feat/payments-security` (`feat(payments): add hosted card checkout with signed IPN and verification`); this PWA branch starts from the last green commit `545b0cb`, and Phase 3 will be resumed later from that commit. | No Phase 3 changes were stashed, reset or mixed here; the working tree was clean before branching. |
+| 20 | Preserved Phase 3 work | Hosted-card Phase 3 is preserved as exact commit `e26239c` (`feat(payments): add hosted card checkout with signed IPN and verification`); this PWA branch started from the last green commit `545b0cb`, and `main` was merged later only to resolve PR drift. | No Phase 3 commit was rewritten; the PWA work was added independently of the hosted-card work. |
 | 21 | Front desk PWA service worker | Use `generateSW` with Workbox `NetworkOnly` runtime rules for all API, payment and callback URLs; precache only the app shell. The worker is registered only on staff paths and its fetch handler ignores guest paths, so the public site is unaffected. | A custom worker would add code to review without changing the safety rule. Both EN (`/dashboard`) and SW (`/sw/dashboard`) staff URLs are needed, so the manifest scope stays `/` while registration is staff-only. |
 | 22 | Web Push | Deferred. The existing 5-second queue poll plus the in-app banner, sound and tab badge meet the 10-minute target without a push subscription, VAPID keys or a third-party service. | Push adds secrets and browser permission handling; ICT can supply keys later if instant background alerts become a requirement. |
 | 23 | Staff API config notice | Show the “set VITE_API_URL” notice only on Vercel builds (`VERCEL=1` or a `*.vercel.app` hostname). Same-origin reverse proxies (staging Docker/Nginx) and local production-preview E2E builds may use `/api/v1`. | Vercel's SPA rewrite turns a missing backend URL into HTML 200, but blocking every relative API URL also broke valid staging/proxy and mocked-E2E deployments. |
+| 24 | Frontend runtime and bundle budget | Pin `engines.node` and both frontend CI jobs to Node 26, and raise the total-JavaScript budget from 800 KiB to 850 KiB. Entry JS stays at 500 KiB. | The merged PWA and hosted-card checkout build is about 816 KiB on Node 26; older Node runtimes emitted 808–816 KiB and failed the old limit. The budget still guards regressions while allowing the required payment status page. |
+
+## Phase 3 plan — hosted card checkout
+
+Written before coding; fuller notes are in `docs/PHASE3-PLAN.md`.
+
+- Reuse `transition()`, `complete_payment()`, `PaymentWebhookEvent` dedupe, the
+  sanitized `PaymentEvent` security log, the provider registry, scoped DRF
+  throttles, `request_provider_refund()` and the django-q2 scheduler.
+- Add one isolated `providers/pesapal.py` adapter (token, IPN registration,
+  submit order, transaction status, refund) selected by `CARD_GATEWAY=pesapal`;
+  keep `stub` as the local/CI default and keep the production startup guard.
+- IPN, 3DS return/cancel and the fallback job all use the **same** server-side
+  verification path: re-query the gateway, then check order reference, amount and
+  KES currency against the `Payment` row before `transition()` is allowed.
+- IPN authentication uses a secret path segment/header plus HMAC-SHA256 with
+  `hmac.compare_digest`. Rejections are generic; details go only to the audit log.
+- New public endpoints use `Payment.public_id` (UUID) and existing guest contact
+  verification or staff roles; no internal ids, room numbers or counts are exposed.
+- Provider API refunds are opt-in with `CARD_REFUNDS_VIA_API=true`; otherwise the
+  refund stays in the finance queue. Cancellation amounts are server-computed
+  (free before 24 hours, 50% with communication inside 24 hours, no-show none).
+- Ambiguity: the hotel has not supplied live Pesapal credentials, IPN id or a
+  confirmed production domain. All configuration is env-only with placeholders;
+  the IPN URL must be registered with the gateway before enabling card payments.

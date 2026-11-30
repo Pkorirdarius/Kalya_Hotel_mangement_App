@@ -171,7 +171,9 @@ def test_failed_refund_never_marks_money_returned():
     ).exists()
 
 
-def test_provider_refund_success_settles_and_exceptions_are_recorded(monkeypatch):
+def test_provider_refund_success_settles_and_outages_stay_in_finance_queue(
+    monkeypatch,
+):
     payment = _payment(status=Payment.Status.SUCCEEDED)
 
     class SuccessfulProvider:
@@ -198,9 +200,12 @@ def test_provider_refund_success_settles_and_exceptions_are_recorded(monkeypatch
     second_payment = _payment(status=Payment.Status.SUCCEEDED)
     monkeypatch.setattr(refunds_module, "get_provider", lambda _: BrokenProvider())
     second = create_refund(payment=second_payment, reason="Gateway outage")
-    failed = request_provider_refund(second)
-    assert failed.status == Refund.Status.FAILED
-    assert "Provider refund error (RuntimeError)" in failed.failure_message
+    pending = request_provider_refund(second)
+    assert pending.status == Refund.Status.PENDING
+    assert second_payment.events.filter(
+        event_type=PaymentEvent.EventType.REFUND,
+        reason__contains="Provider refund error (RuntimeError)",
+    ).exists()
     second_payment.refresh_from_db()
     assert second_payment.status == Payment.Status.SUCCEEDED
 

@@ -52,7 +52,10 @@ table and the UAT sign-off are complete.
 - [ ] `MPESA_CALLBACK_SECRET` set **and** Safaricom IP allow-list
       (`MPESA_ALLOWED_IPS`) populated.
 - [ ] If a card gateway is enabled, `CARD_GATEWAY` is not `stub` and
-      `CARD_CALLBACK_SECRET` is set. The redirect flow must be tested end to end.
+      `CARD_CALLBACK_SECRET`, `CARD_BASE_URL`, consumer key/secret and `CARD_IPN_ID`
+      are set. The signed IPN URL has been registered with the gateway via
+      `register_card_ipn`, `setup_schedules` has been run, and the hosted redirect
+      flow has been tested end to end.
 - [ ] Bank transfer details (`BANK_*`) match the hotel's real account.
 - [ ] Refund route and who may trigger it documented with the hotel.
 - [ ] One live low-value M-Pesa payment completed, matched to a booking, and
@@ -250,7 +253,7 @@ routes (`/dashboard`, `/booking/manage`) are not prerendered or indexable.
 - [x] Lighthouse mobile run: Home 88/93, Rooms 88, Booking 90 performance;
       accessibility, best practices and SEO all 100 on the stable runs.
       `npm run build` also enforces static budgets for entry JS (500 KiB), total
-      JS (800 KiB), CSS (80 KiB), prerendered HTML (64 KiB) and largest WebP
+      JS (850 KiB), CSS (80 KiB), prerendered HTML (64 KiB) and largest WebP
       (256 KiB); the latest build passes all five.
 - [x] `axe-core` checks pass on Home, Rooms, Facilities, Offers, Contact and
       Booking in EN and `/sw`, plus a real-browser axe run on Home.

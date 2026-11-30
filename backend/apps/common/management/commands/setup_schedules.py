@@ -38,6 +38,12 @@ SCHEDULES = [
         "minutes": 2,
     },
     {
+        "name": "Verify stale hosted card payments",
+        "func": "apps.payments.card.query_stale_card_payments",
+        "schedule_type": "I",
+        "minutes": 2,
+    },
+    {
         "name": "Send tomorrow's arrival reminders",
         "func": "apps.notifications.reminders.send_arrival_reminders",
         "schedule_type": "D",

@@ -16,6 +16,11 @@ def _valid(**overrides):
         "payments_card_enabled": False,
         "mpesa_callback_secret": "callback-secret",
         "mpesa_allowed_ips": (),
+        "card_base_url": "https://gateway.example",
+        "card_consumer_key": "key",
+        "card_consumer_secret": "secret",
+        "card_ipn_id": "ipn-id",
+        "card_refunds_via_api": False,
     }
     values.update(overrides)
     return values
@@ -44,6 +49,8 @@ def test_valid_production_payment_settings_pass():
         {"card_gateway": "pesapal", "card_callback_secret": ""},
         {"card_gateway": "PESAPAL", "card_callback_secret": "   "},
         {"card_gateway": "stub", "payments_card_enabled": True},
+        {"card_gateway": "pesapal", "card_ipn_id": "", "payments_card_enabled": True},
+        {"card_gateway": "stub", "card_refunds_via_api": True},
     ],
 )
 def test_unsafe_production_payment_settings_refuse_to_start(overrides):

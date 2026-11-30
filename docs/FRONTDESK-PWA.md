@@ -57,9 +57,11 @@ redeploy (a cached build will keep the old value). `VITE_API_URL` must be
 HTTPS in production; an `http://` backend on an `https://` site is blocked as
 mixed content.
 
-`frontend/package.json` pins `engines.node` to `26.x`. Keep that declaration:
-an older Node runtime emits a larger entry chunk and fails the 800 KiB
-total-JavaScript build budget even though the same commit passes locally.
+`frontend/package.json` pins `engines.node` to `26.x`, and both frontend CI
+jobs use Node 26. Keep those declarations: an older Node runtime emits a larger
+entry chunk. The total-JavaScript budget is 850 KiB because the combined front
+desk PWA and hosted-card checkout build is about 816 KiB on Node 26; older
+runners exceed the previous 800 KiB limit.
 
 ### Backend environment (Docker/Postgres)
 

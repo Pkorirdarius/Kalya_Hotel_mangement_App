@@ -340,7 +340,13 @@ def _create_late_refund(payment: Payment, reason: str) -> None:
         logger.info("Late payment already has a refund: %s", payment.reference)
 
 
-def _mark_for_review(payment: Payment, reason: str, *, kind: str = "late_payment") -> Payment:
+def _mark_for_review(
+    payment: Payment,
+    reason: str,
+    *,
+    kind: str = "late_payment",
+    metadata: dict | None = None,
+) -> Payment:
     """Flag money that arrived after the booking/pass stopped being payable."""
 
     payment = Payment.objects.select_for_update().get(pk=payment.pk)
@@ -351,7 +357,7 @@ def _mark_for_review(payment: Payment, reason: str, *, kind: str = "late_payment
         kind=kind,
         detail=reason,
         payment=payment,
-        metadata={"payment": payment.reference},
+        metadata={"payment": payment.reference, **(metadata or {})},
     )
     try:
         from apps.notifications.services import notify_payment_review
@@ -547,117 +553,3 @@ def process_mpesa_callback(payload: dict, *, signature_valid: bool = True) -> Pa
     event.save(update_fields=("processed", "error"))
     return event
 
-
-@transaction.atomic
-def process_card_callback(
-    payload: dict, *, signature_valid: bool = True
-) -> PaymentWebhookEvent:
-    """Idempotent, gateway-neutral card callback processing.
-
-    The real gateway adapter must keep this contract: callbacks are de-duplicated
-    by a provider event id (or reference + status when the gateway does not send
-    one), logged before processing, and only then applied to the payment.
-    """
-
-    status = str(payload.get("status") or payload.get("event") or "").lower()
-    reference = str(
-        payload.get("reference")
-        or payload.get("payment_reference")
-        or payload.get("merchant_reference")
-        or ""
-    )
-    explicit_id = (
-        payload.get("event_id")
-        or payload.get("id")
-        or payload.get("transaction_id")
-    )
-    if explicit_id:
-        event_id = str(explicit_id)
-    elif reference:
-        event_id = f"{reference}:{status or 'unknown'}"
-    else:
-        event_id = f"unknown:{uuid.uuid4()}"
-
-    try:
-        event, created = PaymentWebhookEvent.objects.get_or_create(
-            provider=Payment.Provider.CARD,
-            event_id=event_id,
-            defaults={
-                "signature_valid": signature_valid,
-                "payload": _redact(payload),
-            },
-        )
-    except IntegrityError:
-        event = PaymentWebhookEvent.objects.get(
-            provider=Payment.Provider.CARD, event_id=event_id
-        )
-        created = False
-
-    if not created and event.processed:
-        return event
-
-    if not signature_valid:
-        record_security_event(
-            kind="invalid_card_signature",
-            detail=f"Invalid card webhook signature for {event_id}",
-            metadata={"event_id": event_id},
-        )
-        event.error = "Invalid webhook signature."
-        event.processed = True
-        event.save(update_fields=("processed", "error"))
-        return event
-
-    payment = None
-    if reference:
-        payment = Payment.objects.filter(provider_reference=reference).first()
-        if payment is None:
-            payment = Payment.objects.filter(reference__iexact=reference).first()
-    if payment is None or payment.provider != Payment.Provider.CARD:
-        event.error = "No payment matches this card callback."
-        event.save(update_fields=("error",))
-        return event
-
-    raw_amount = payload.get("amount") or payload.get("Amount")
-    if status in ("success", "succeeded", "paid", "completed") and raw_amount is not None:
-        amount_error = _mpesa_amount_error(payment, raw_amount)
-        if amount_error:
-            event.error = amount_error
-            event.processed = True
-            event.save(update_fields=("processed", "error"))
-            _mark_for_review(payment, amount_error, kind="amount_mismatch")
-            record_security_event(
-                kind="amount_mismatch",
-                detail=amount_error,
-                payment=payment,
-                metadata={"payment": payment.reference},
-            )
-            return event
-
-    if status in ("success", "succeeded", "paid", "completed"):
-        complete_payment(
-            payment=payment,
-            success=True,
-            provider_reference=payment.provider_reference or reference,
-            raw_response=payload,
-        )
-    elif status in ("failed", "failure", "declined", "cancelled", "canceled"):
-        complete_payment(
-            payment=payment,
-            success=False,
-            failure_code=str(payload.get("failure_code") or "card_declined"),
-            failure_message=str(
-                payload.get("failure_message")
-                or payload.get("message")
-                or "Card payment was not completed."
-            ),
-            raw_response=payload,
-        )
-    else:
-        event.error = "Unrecognised card callback status."
-        event.save(update_fields=("error",))
-        return event
-
-    event.processed = True
-    event.error = ""
-    event.save(update_fields=("processed", "error"))
-    return event

@@ -137,6 +137,7 @@ function paymentBody(status: 'pending' | 'succeeded' | 'failed') {
     paid_at: status === 'succeeded' ? '2026-11-12T09:05:00Z' : null,
     created_at: '2026-11-12T09:00:00Z',
     instructions: {},
+    redirect_url: '',
   };
 }
 
@@ -145,6 +146,7 @@ function mockFetch(
   bookingOverrides: Record<string, unknown> = {},
   availabilityRows = availability,
   settings: { dinner_plan_enabled?: boolean } = {},
+  paymentOverrides: Record<string, unknown> = {},
 ) {
   return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
@@ -176,7 +178,7 @@ function mockFetch(
     }
     if (url.includes('/payments/bookings/') && method === 'POST') {
       return jsonResponse(200, {
-        payment: paymentBody('pending'),
+        payment: { ...paymentBody('pending'), ...paymentOverrides },
         message: 'Approve the prompt on your phone.',
         sandbox: true,
       });
@@ -193,10 +195,10 @@ function mockFetch(
 
 async function reachStepTwo(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole('button', { name: 'Choose a room' }));
-  await waitFor(() => {
-    expect(screen.queryAllByText(/checking availability/i)).toHaveLength(0);
+  const addGuestDetails = await screen.findByRole('button', {
+    name: 'Add guest details',
   });
-  await user.click(screen.getByRole('button', { name: 'Add guest details' }));
+  await user.click(addGuestDetails);
   await screen.findByLabelText('First name');
 }
 
@@ -349,6 +351,34 @@ describe('BookingPage', () => {
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Add guest details' })).toBeInTheDocument(),
     );
+  });
+
+  it('redirects card checkouts to the hosted URL without rendering card fields', async () => {
+    const assign = vi.fn();
+    vi.stubGlobal('location', { ...window.location, assign });
+    vi.stubGlobal(
+      'fetch',
+      mockFetch(undefined, {}, availability, {}, {
+        redirect_url: 'https://pay.example.test/checkout/abc?step=card',
+      }),
+    );
+    const user = userEvent.setup();
+    renderBookingPage();
+
+    await reachStepTwo(user);
+    await reachStepFour(user);
+    await user.click(screen.getByRole('radio', { name: /Card/ }));
+
+    expect(screen.queryByLabelText(/card number/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/cvv/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/expiry/i)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /pay & confirm booking/i }));
+
+    await waitFor(() =>
+      expect(assign).toHaveBeenCalledWith('https://pay.example.test/checkout/abc?step=card'),
+    );
+    expect(screen.queryByText('You are booked.')).not.toBeInTheDocument();
   });
 
   it('closes the payment window and hides simulation once the hold expires', async () => {

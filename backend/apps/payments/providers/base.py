@@ -42,6 +42,7 @@ class ProviderResult:
     # Authoritative amount/payer returned by a query or callback. The domain
     # service still checks these against the stored Payment before settling it.
     amount: str = ""
+    currency: str = ""
     phone: str = ""
     raw_request: dict = field(default_factory=dict)
     raw_response: dict = field(default_factory=dict)
@@ -67,8 +68,15 @@ class BaseProvider:
 
         raise NotImplementedError
 
-    def verify_signature(self, *, payload: dict, headers: dict, secret: str = "") -> bool:
-        """Return True only when a webhook signature/IPN hash is valid."""
+    def verify_signature(
+        self, *, payload: dict, headers: dict, secret: str = "", body: bytes = b""
+    ) -> bool:
+        """Return True only when a webhook signature/IPN hash is valid.
+
+        `body` is the exact bytes received, because gateways sign the raw JSON
+        rather than a re-serialised Python dict. Providers may fall back to a
+        canonical JSON form when no raw body is available.
+        """
 
         raise NotImplementedError
 

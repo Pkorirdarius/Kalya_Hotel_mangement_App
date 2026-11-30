@@ -473,10 +473,6 @@ const entries: Record<string, Entry> = {
   'payment.mpesaHint': { en: 'You will receive an STK push from {name}. Approve it with your PIN.', sw: 'Utapokea ombi la malipo kutoka {name}. Lidhibitishe kwa PIN yako.' },
   'payment.card': { en: 'Card', sw: 'Kadi' },
   'payment.cardText': { en: 'Visa, Mastercard and American Express are accepted.', sw: 'Visa, Mastercard na American Express zinakubaliwa.' },
-  'payment.cardNumber': { en: 'Card number', sw: 'Namba ya kadi' },
-  'payment.cardName': { en: 'Name on card', sw: 'Jina kwenye kadi' },
-  'payment.cardExpiry': { en: 'Expiry date', sw: 'Tarehe ya mwisho' },
-  'payment.cardCvv': { en: 'CVV', sw: 'CVV' },
   'payment.bank': { en: 'Bank transfer', sw: 'Uhamisho wa benki' },
   'payment.bankLabel': { en: 'Bank', sw: 'Benki' },
   'payment.bankIntro': { en: 'Transfer to the account below. Your room is held while we wait for funds.', sw: 'Hamisha kwenye akaunti iliyo hapa chini. Chumba chako kimehifadhiwa tunaposubiri pesa.' },
@@ -519,6 +515,150 @@ const entries: Record<string, Entry> = {
   'payment.holdExpiredText': { en: 'The room has been released and this page has stopped checking. Start a new booking or call the front desk and we will help you.', sw: 'Chumba kimeachiliwa na ukurasa huu umeacha kuangalia. Anza kuweka nafasi mpya au piga simu mapokezi ili tukusaidie.' },
   'payment.contactDesk': { en: 'Call the front desk', sw: 'Piga simu mapokezi' },
   'payment.secure': { en: 'Secure booking · No hidden fees', sw: 'Nafasi salama · Hakuna ada za siri' },
+
+  'payment.statusRefunded': { en: 'Refunded', sw: 'Imerudishwa' },
+  'payment.statusReview': { en: 'Review required', sw: 'Inahitaji ukaguzi' },
+  'payment.statusCancelled': { en: 'Cancelled', sw: 'Imeghairiwa' },
+
+  'meta.paymentReturn.title': { en: 'Payment status — {name}', sw: 'Hali ya malipo — {name}' },
+  'meta.paymentReturn.description': {
+    en: 'Check the status of your card payment securely.',
+    sw: 'Angalia hali ya malipo yako ya kadi kwa usalama.',
+  },
+  'meta.paymentCancel.title': { en: 'Payment stopped — {name}', sw: 'Malipo yamesimama — {name}' },
+  'meta.paymentCancel.description': {
+    en: 'Review the status of a card payment you stopped at checkout.',
+    sw: 'Kagua hali ya malipo ya kadi uliyosimamisha wakati wa kulipa.',
+  },
+
+  'payment.check.eyebrow': { en: 'Card payment', sw: 'Malipo ya kadi' },
+  'payment.check.returnTitle': { en: 'Your payment is being checked', sw: 'Malipo yako yanaangaliwa' },
+  'payment.check.returnText': {
+    en: 'We will ask the payment provider for the latest status. You can also enter your booking details to check it yourself.',
+    sw: 'Tutauliza mtoa huduma wa malipo kuhusu hali ya hivi punde. Unaweza pia kuingiza taarifa za nafasi yako ili kuangalia mwenyewe.',
+  },
+  'payment.check.cancelTitle': { en: 'You left the payment page', sw: 'Umeondoka kwenye ukurasa wa malipo' },
+  'payment.check.cancelText': {
+    en: 'If you stopped the payment, no money has been taken. Check below to see what the provider recorded.',
+    sw: 'Ukisimamisha malipo, hakuna pesa zilizochukuliwa. Angalia hapa chini ili kuona kilichorekodiwa na mtoa huduma.',
+  },
+  'payment.check.formTitle': { en: 'Check this payment', sw: 'Angalia malipo haya' },
+  'payment.check.formText': {
+    en: 'Enter the reference from your booking and the email address or phone number you used. We use these only to find your payment.',
+    sw: 'Weka kumbukumbu ya nafasi yako na barua pepe au namba ya simu uliyotumia. Tunazitumia tu kutafuta malipo yako.',
+  },
+  'payment.check.submit': { en: 'Check status', sw: 'Angalia hali' },
+  'payment.check.checking': { en: 'Checking…', sw: 'Inaangalia…' },
+  'payment.check.contactHint': {
+    en: 'Use the details from your booking. We never ask for card numbers here.',
+    sw: 'Tumia taarifa ulizotumia kuweka nafasi. Hatuulizi namba za kadi hapa.',
+  },
+  'payment.check.statusLabel': { en: 'Payment status', sw: 'Hali ya malipo' },
+  'payment.check.amountLabel': { en: 'Amount', sw: 'Kiasi' },
+  'payment.check.attempts': {
+    en: 'Checked {count} of {total} times.',
+    sw: 'Imeangaliwa mara {count} kati ya {total}.',
+  },
+  'payment.check.pollLimit': {
+    en: 'Automatic checks have stopped. Select “Check status” to try again.',
+    sw: 'Ukaguzi wa moja kwa moja umeacha. Chagua “Angalia hali” ili kujaribu tena.',
+  },
+  'payment.check.retry': { en: 'Check again', sw: 'Angalia tena' },
+  'payment.check.changeDetails': { en: 'Use different details', sw: 'Tumia taarifa nyingine' },
+  'payment.check.helpTitle': { en: 'Need help?', sw: 'Unahitaji msaada?' },
+  'payment.check.helpText': {
+    en: 'Call the front desk and we will check the payment with you.',
+    sw: 'Piga simu mapokezi nasi tutaangalia malipo pamoja nawe.',
+  },
+  'payment.check.backHome': { en: 'Back to home', sw: 'Rudi nyumbani' },
+  'payment.check.live.checking': {
+    en: 'Checking your payment status.',
+    sw: 'Tunaangalia hali ya malipo yako.',
+  },
+  'payment.check.live.updated': { en: 'Payment status: {status}.', sw: 'Hali ya malipo: {status}.' },
+  'payment.check.live.stopped': {
+    en: 'Automatic status checks have stopped.',
+    sw: 'Ukaguzi wa hali ya moja kwa moja umeacha.',
+  },
+  'payment.check.error.notFound': {
+    en: "We couldn't find a payment with those details.",
+    sw: 'Hatukuweza kupata malipo yenye taarifa hizo.',
+  },
+  'payment.check.error.validation': {
+    en: 'Check the reference and contact details, then try again.',
+    sw: 'Angalia kumbukumbu na taarifa za mawasiliano, kisha jaribu tena.',
+  },
+  'payment.check.error.rateLimited': {
+    en: 'Too many checks. Please wait a moment and try again.',
+    sw: 'Umeangalia mara nyingi. Tafadhali subia kidogo na ujaribu tena.',
+  },
+  'payment.check.error.generic': {
+    en: "We couldn't check this payment right now. Please try again.",
+    sw: 'Hatukuweza kuangalia malipo haya kwa sasa. Tafadhali jaribu tena.',
+  },
+  'payment.check.state.pending.title': {
+    en: 'Still waiting for confirmation',
+    sw: 'Bado tunasubiri uthibitisho',
+  },
+  'payment.check.state.pending.text': {
+    en: 'The payment provider has not confirmed this payment yet. This page will keep checking for a short while.',
+    sw: 'Mtoa huduma wa malipo bado hakuidhinisha malipo haya. Ukurasa huu utaendelea kuangalia kwa muda mfupi.',
+  },
+  'payment.check.state.succeeded.title': { en: 'Payment received', sw: 'Malipo yamepokelewa' },
+  'payment.check.state.succeeded.text': {
+    en: 'We have received this payment. We will email your confirmation after our team reviews it.',
+    sw: 'Tumepokea malipo haya. Tutatuma uthibitisho wako kwa barua pepe baada ya timu yetu kuyakagua.',
+  },
+  'payment.check.state.failed.title': { en: 'Payment not completed', sw: 'Malipo hayajakamilika' },
+  'payment.check.state.failed.text': {
+    en: 'This payment was not completed. No money has been taken for it.',
+    sw: 'Malipo haya hayajakamilika. Hakuna pesa zilizochukuliwa kwa ajili yake.',
+  },
+  'payment.check.state.cancelled.title': { en: 'Payment cancelled', sw: 'Malipo yameghairiwa' },
+  'payment.check.state.cancelled.text': {
+    en: 'This payment was cancelled at checkout. No money has been taken for it.',
+    sw: 'Malipo haya yalighairiwa wakati wa kulipa. Hakuna pesa zilizochukuliwa kwa ajili yake.',
+  },
+  'payment.check.state.expired.title': { en: 'Payment window closed', sw: 'Muda wa malipo umekwisha' },
+  'payment.check.state.expired.text': {
+    en: 'This payment can no longer be completed. Start a new booking or call the front desk.',
+    sw: 'Malipo haya hayawezi kukamilishwa tena. Anza nafasi mpya au piga simu mapokezi.',
+  },
+  'payment.check.state.refunded.title': { en: 'Payment returned', sw: 'Malipo yamerejeshwa' },
+  'payment.check.state.refunded.text': {
+    en: 'This payment has been returned. Contact the front desk if you think this is a mistake.',
+    sw: 'Malipo haya yamerejeshwa. Wasiliana na mapokezi ikiwa unadhani kuna makosa.',
+  },
+  'payment.check.state.partially_refunded.title': {
+    en: 'Part of the payment returned',
+    sw: 'Sehemu ya malipo imerejeshwa',
+  },
+  'payment.check.state.partially_refunded.text': {
+    en: 'Part of this payment has been returned. Call the front desk for the exact amount.',
+    sw: 'Sehemu ya malipo haya imerejeshwa. Piga simu mapokezi kwa kiasi halisi.',
+  },
+  'payment.check.state.review.title': { en: 'Payment needs review', sw: 'Malipo yanahitaji ukaguzi' },
+  'payment.check.state.review.text': {
+    en: 'We are checking this payment. Our team has been notified and will email you when it is sorted out.',
+    sw: 'Tunaangalia malipo haya. Timu yetu imejulishwa na itakutumia barua pepe yatakapomalizika.',
+  },
+  'payment.check.state.unknown.title': {
+    en: "We couldn't find this payment",
+    sw: 'Hatukuweza kupata malipo haya',
+  },
+  'payment.check.state.unknown.text': {
+    en: 'Check the details you entered, or contact the front desk with your booking reference.',
+    sw: 'Angalia taarifa ulizoingiza, au wasiliana na mapokezi ukiwa na kumbukumbu ya nafasi yako.',
+  },
+  'payment.check.state.error.title': {
+    en: "We couldn't check right now",
+    sw: 'Hatukuweza kuangalia kwa sasa',
+  },
+  'payment.check.state.error.text': {
+    en: 'The check did not finish. Wait a moment, then try again or call the front desk.',
+    sw: 'Ukaguzi haukukamilika. Subia kidogo, kisha jaribu tena au piga simu mapokezi.',
+  },
+
   'summary.title': { en: 'Your stay', sw: 'Kukaa kwako' },
   'summary.room': { en: 'Room', sw: 'Chumba' },
   'summary.meal': { en: 'Meal plan', sw: 'Mpango wa chakula' },

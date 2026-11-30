@@ -140,3 +140,49 @@ class WebhookAckSerializer(serializers.Serializer):
     status = serializers.CharField(required=False)
     ResultCode = serializers.IntegerField(required=False)
     ResultDesc = serializers.CharField(required=False)
+
+
+class CardPaymentStatusSerializer(serializers.Serializer):
+    """Minimal guest-safe view for hosted-checkout return/cancel pages."""
+
+    public_id = serializers.UUIDField()
+    status = serializers.CharField()
+    status_display = serializers.CharField()
+    provider = serializers.CharField()
+    amount = KesField(read_only=True)
+    currency = serializers.CharField()
+    requires_review = serializers.BooleanField()
+    message = serializers.SerializerMethodField()
+
+    def get_message(self, obj) -> str:
+        if obj.get("requires_review"):
+            return "We are checking this payment. Our team has been notified."
+        return {
+            "initiated": "Your payment has not started yet.",
+            "pending": "We are waiting for the payment provider to confirm.",
+            "succeeded": "Your payment has been received.",
+            "partially_refunded": "Part of this payment has been returned.",
+            "refunded": "This payment has been returned.",
+            "failed": "The payment was not completed.",
+            "cancelled": "The payment was cancelled.",
+            "expired": "The payment window has closed.",
+        }.get(obj.get("status"), "We could not confirm the payment status.")
+
+
+class CardVerificationRequestSerializer(serializers.Serializer):
+    """Contact details used only to prove the guest owns the payment."""
+
+    reference = serializers.CharField(
+        max_length=24, required=False, allow_blank=True
+    )
+    email = serializers.EmailField(required=False, allow_blank=True)
+    phone = serializers.CharField(max_length=32, required=False, allow_blank=True)
+    website = serializers.CharField(required=False, allow_blank=True)
+    form_started_at = serializers.IntegerField(required=False)
+
+    def validate(self, attrs):
+        if not (attrs.get("email") or attrs.get("phone")):
+            raise serializers.ValidationError(
+                {"detail": "Provide the email or phone used for the booking."}
+            )
+        return attrs
