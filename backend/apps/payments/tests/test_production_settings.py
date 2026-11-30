@@ -51,6 +51,15 @@ def test_unsafe_production_payment_settings_refuse_to_start(overrides):
         enforce_production_payment_settings(**_valid(**overrides))
 
 
+def test_card_enabled_with_stub_gateway_refuses_to_start():
+    with pytest.raises(ImproperlyConfigured) as excinfo:
+        enforce_production_payment_settings(
+            **_valid(card_gateway="stub", payments_card_enabled=True)
+        )
+    assert "Card payments are enabled" in str(excinfo.value)
+    assert "CARD_GATEWAY is 'stub'" in str(excinfo.value)
+
+
 def test_mpesa_callbacks_need_a_secret_or_an_ip_allowlist():
     with pytest.raises(ImproperlyConfigured) as excinfo:
         enforce_production_payment_settings(

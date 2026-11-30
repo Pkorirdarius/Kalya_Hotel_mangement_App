@@ -7,6 +7,7 @@ import {
   isPaymentFailed,
   isPaymentPending,
   isPaymentSucceeded,
+  paymentStatusLabelKey,
   quoteKeyFor,
   secondsRemaining,
 } from './bookingFlow';
@@ -61,6 +62,20 @@ describe('bookingFlow helpers', () => {
     expect(isPaymentPending(unknown)).toBe(false);
     expect(isPaymentSucceeded(unknown)).toBe(false);
     expect(isPaymentFailed(unknown)).toBe(false);
+  });
+
+  it('maps every payment status to a safe translation key', () => {
+    expect(paymentStatusLabelKey('succeeded')).toBe('payment.statusSucceeded');
+    expect(paymentStatusLabelKey('partially_refunded')).toBe(
+      'payment.statusPartiallyRefunded',
+    );
+    expect(paymentStatusLabelKey('expired')).toBe('payment.statusExpired');
+    expect(paymentStatusLabelKey('failed')).toBe('payment.statusFailed');
+    expect(paymentStatusLabelKey('pending')).toBe('payment.statusPending');
+    expect(paymentStatusLabelKey('new_status_from_provider')).toBe(
+      'payment.statusUnknown',
+    );
+    expect(paymentStatusLabelKey(undefined)).toBe('payment.statusUnknown');
   });
 
   it('calculates the seconds left in a payment hold', () => {

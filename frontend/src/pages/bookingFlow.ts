@@ -66,3 +66,25 @@ export function isPaymentSucceeded(status: Payment['status'] | undefined): boole
 export function isPaymentFailed(status: Payment['status'] | undefined): boolean {
   return status === 'failed' || status === 'cancelled' || status === 'expired';
 }
+
+/** One label map for every guest-facing payment status, including future ones. */
+export function paymentStatusLabelKey(status: string | undefined): string {
+  switch (status) {
+    case 'succeeded':
+      return 'payment.statusSucceeded';
+    case 'partially_refunded':
+      return 'payment.statusPartiallyRefunded';
+    case 'refunded':
+      return 'manage.paymentRefunded';
+    case 'expired':
+      return 'payment.statusExpired';
+    case 'failed':
+    case 'cancelled':
+      return 'payment.statusFailed';
+    case 'initiated':
+    case 'pending':
+      return 'payment.statusPending';
+    default:
+      return 'payment.statusUnknown';
+  }
+}

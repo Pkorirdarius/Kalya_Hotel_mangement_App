@@ -27,7 +27,8 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      # Required status check: this job runs every backend test on Postgres 16.
+      # This job is the required status check named "Backend (Postgres)".
+      # Branch protection must require that exact job name in GitHub settings.
       # Do not add SQLite fallbacks here; row-lock races must execute, not skip.
       CI: "true"
       USE_SQLITE: "false"

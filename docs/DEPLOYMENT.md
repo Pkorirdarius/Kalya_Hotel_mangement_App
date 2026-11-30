@@ -19,6 +19,9 @@ host or the same reverse proxy.
 - Python **3.14** (pinned by `.python-version`, CI and `ops/backend.Dockerfile`).
 - Node.js 20+ and npm.
 - Postgres **16** (`docker-compose.postgres.yml` starts a local matching instance).
+- GitHub branch protection requiring the CI job named **Backend (Postgres)** for
+  `main` and `feat/**`; it runs the full suite on Postgres 16 and rejects skips,
+  so the concurrency and `transition()` race tests cannot be bypassed.
 - A public HTTPS domain for the API (for M-Pesa callbacks) and for the site.
 - A reverse proxy (nginx/Caddy) that terminates TLS.
 

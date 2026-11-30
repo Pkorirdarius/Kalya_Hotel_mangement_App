@@ -507,6 +507,7 @@ const entries: Record<string, Entry> = {
   'payment.statusFailed': { en: 'Payment failed', sw: 'Malipo hayakufanikiwa' },
   'payment.statusExpired': { en: 'Payment expired', sw: 'Malipo yameisha muda' },
   'payment.statusPartiallyRefunded': { en: 'Partially refunded', sw: 'Yamerejeshwa kwa sehemu' },
+  'payment.statusUnknown': { en: 'Payment status unavailable', sw: 'Hali ya malipo haijulikani' },
   'payment.bookingHeld': { en: 'Your room is held. Complete payment to confirm the booking.', sw: 'Chumba chako kimehifadhiwa. Kamilisha malipo ili kuthibitisha nafasi.' },
   'payment.sandbox': { en: 'Sandbox only', sw: 'Sandbox tu' },
   'payment.sandboxText': { en: 'Complete this payment without the gateway to test the booking flow.', sw: 'Kamilisha malipo haya bila lango la malipo ili kujaribu mtiririko wa nafasi.' },

@@ -1,10 +1,11 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ToastProvider } from '../components/ToastProvider';
+import { setLanguage } from '../i18n';
 import { I18nProvider } from '../i18n-context';
 import { createQueryClient } from '../lib/query/queryClient';
 import { BookingManagePage } from './BookingManagePage';
@@ -64,6 +65,14 @@ function bookingBody(overrides: Record<string, unknown> = {}) {
     },
     status_events: [],
     ...overrides,
+  };
+}
+
+function bookingWithPaymentStatus(status: string) {
+  const booking = bookingBody();
+  return {
+    ...booking,
+    latest_payment: { ...booking.latest_payment, status },
   };
 }
 
@@ -143,6 +152,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  act(() => setLanguage('en', false));
   vi.unstubAllGlobals();
 });
 
@@ -257,5 +267,41 @@ describe('BookingManagePage', () => {
       await screen.findByText(/We could not find a booking with those details/),
     ).toBeInTheDocument();
     expect(screen.queryByText('Superior Room')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['expired', 'Payment expired'],
+    ['partially_refunded', 'Partially refunded'],
+    ['future_provider_status', 'Payment status unavailable'],
+  ])('renders payment status %s safely in English', async (status, label) => {
+    vi.stubGlobal(
+      'fetch',
+      mockFetch({ booking: bookingWithPaymentStatus(status) }),
+    );
+    const user = userEvent.setup();
+    renderManagePage();
+
+    await lookup(user);
+
+    expect(await screen.findByText(label)).toBeInTheDocument();
+  });
+
+  it.each([
+    ['expired', 'Malipo yameisha muda'],
+    ['partially_refunded', 'Yamerejeshwa kwa sehemu'],
+    ['future_provider_status', 'Hali ya malipo haijulikani'],
+  ])('renders payment status %s safely in Swahili', async (status, label) => {
+    act(() => setLanguage('sw', false));
+    vi.stubGlobal(
+      'fetch',
+      mockFetch({ booking: bookingWithPaymentStatus(status) }),
+    );
+    const user = userEvent.setup();
+    renderManagePage();
+
+    await user.type(screen.getByLabelText('Barua pepe'), 'amina@example.com');
+    await user.click(screen.getByRole('button', { name: 'Tafuta nafasi' }));
+
+    expect(await screen.findByText(label)).toBeInTheDocument();
   });
 });

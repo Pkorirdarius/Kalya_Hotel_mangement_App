@@ -33,6 +33,7 @@ import {
   isPaymentFailed,
   isPaymentPending,
   isPaymentSucceeded,
+  paymentStatusLabelKey,
   quoteKeyFor,
   secondsRemaining,
 } from './bookingFlow';
@@ -649,22 +650,20 @@ export function BookingPage() {
   };
 
   const paymentBadge = (() => {
+    const label = t(paymentStatusLabelKey(paymentStatus));
     if (paymentStatus === 'partially_refunded') {
-      return { label: t('payment.statusPartiallyRefunded'), className: 'pill bg-gold-soft text-gold-deep ring-1 ring-gold/30' };
+      return { label, className: 'pill bg-gold-soft text-gold-deep ring-1 ring-gold/30' };
     }
-    if (paymentStatus === 'refunded') {
-      return { label: t('manage.paymentRefunded'), className: 'pill bg-red-50 text-red-700 ring-1 ring-red-200' };
-    }
-    if (paymentStatus === 'expired') {
-      return { label: t('payment.statusExpired'), className: 'pill bg-red-50 text-red-700 ring-1 ring-red-200' };
+    if (paymentStatus === 'refunded' || paymentStatus === 'expired') {
+      return { label, className: 'pill bg-red-50 text-red-700 ring-1 ring-red-200' };
     }
     if (paymentSucceeded) {
-      return { label: t('payment.statusSucceeded'), className: 'pill bg-white text-forest ring-1 ring-line' };
+      return { label, className: 'pill bg-white text-forest ring-1 ring-line' };
     }
     if (paymentFailed) {
-      return { label: t('payment.statusFailed'), className: 'pill bg-red-50 text-red-700 ring-1 ring-red-200' };
+      return { label, className: 'pill bg-red-50 text-red-700 ring-1 ring-red-200' };
     }
-    return { label: t('payment.statusPending'), className: 'pill bg-gold-soft text-gold-deep ring-1 ring-gold/30' };
+    return { label, className: 'pill bg-gold-soft text-gold-deep ring-1 ring-gold/30' };
   })();
 
   const confirmedEmail = booking?.email ?? form.email.trim();

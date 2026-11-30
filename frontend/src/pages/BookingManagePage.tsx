@@ -12,6 +12,7 @@ import { useFormGuard } from '../lib/forms/useFormGuard';
 import { errorMessage } from '../lib/query/errors';
 import { useBooking, useCancelBookingMutation } from '../lib/query/hooks';
 import type { Contact } from '../lib/query/keys';
+import { paymentStatusLabelKey } from './bookingFlow';
 import {
   bookingLookupSchema,
   fieldErrorKeys,
@@ -92,19 +93,9 @@ export function BookingManagePage() {
   const canCancel = Boolean(booking?.can_cancel) && !closed;
   const payment = booking?.latest_payment ?? null;
 
-  const paymentLabel = (() => {
-    if (!payment) return t('manage.noPayment');
-    if (payment.status === 'succeeded') return t('payment.statusSucceeded');
-    if (payment.status === 'partially_refunded') {
-      return t('payment.statusPartiallyRefunded');
-    }
-    if (payment.status === 'failed' || payment.status === 'cancelled') {
-      return t('payment.statusFailed');
-    }
-    if (payment.status === 'expired') return t('payment.statusExpired');
-    if (payment.status === 'refunded') return t('manage.paymentRefunded');
-    return t('payment.statusPending');
-  })();
+  const paymentLabel = payment
+    ? t(paymentStatusLabelKey(payment.status))
+    : t('manage.noPayment');
 
   const setValue = (key: keyof LookupForm, value: string) => {
     setForm((current) => ({ ...current, [key]: value }));
