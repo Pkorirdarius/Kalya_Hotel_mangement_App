@@ -57,6 +57,11 @@ redeploy (a cached build will keep the old value). `VITE_API_URL` must be
 HTTPS in production; an `http://` backend on an `https://` site is blocked as
 mixed content.
 
+`frontend/package.json` declares `engines.node >=22`, which Vercel maps to its
+current default Node major. Keep that declaration: an older Node runtime emits a
+larger entry chunk and fails the 800 KiB total-JavaScript build budget even
+though the same commit passes locally.
+
 ### Backend environment (Docker/Postgres)
 
 ```text
