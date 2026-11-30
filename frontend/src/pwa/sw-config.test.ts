@@ -49,6 +49,7 @@ describe('staff PWA build configuration', () => {
   it('precache only the app shell and route offline staff pages per language', () => {
     const workbox = workboxOptions();
     expect(workbox.cleanupOutdatedCaches).toBe(true);
+    expect(workbox.navigateFallback).toBeNull();
     expect(workbox.globPatterns).toContain('index.html');
     expect(workbox.globPatterns).toContain('offline.html');
     expect(workbox.globPatterns).toContain('offline-sw.html');

@@ -82,6 +82,10 @@ export function workboxOptions() {
   return {
     cacheId: PWA_CACHE_PREFIX,
     cleanupOutdatedCaches: true,
+    // Workbox adds a catch-all index.html NavigationRoute by default. Guests
+    // must keep using the network, so the worker handles navigations only via
+    // the explicit staff routes below.
+    navigateFallback: null,
     globDirectory: 'dist',
     // App shell only. Guest room photography, CMS data and API responses are
     // deliberately absent from the precache manifest.
@@ -100,14 +104,30 @@ export function workboxOptions() {
       // navigation routes so a failed POST is never answered with a page.
       ...networkOnlyRoutes(),
       {
-        urlPattern: ({ url, request }: { url: URL; request: Request }) =>
-          request.mode === 'navigate' && isSwStaffPath(url.pathname),
+        // Keep this function self-contained: workbox-build serialises the
+        // callback source into sw.js and does not carry imported helpers over.
+        urlPattern: ({ url, request }: { url: URL; request: Request }) => {
+          const path = url.pathname;
+          if (!path.startsWith('/sw/')) return false;
+          const bare = path.slice(3).replace(/\/+$/, '') || '/';
+          return (
+            request.mode === 'navigate' &&
+            (bare === '/dashboard' || bare === '/content-review')
+          );
+        },
         handler: 'NetworkOnly' as const,
         options: { precacheFallback: { fallbackURL: OFFLINE_URL_SW } },
       },
       {
-        urlPattern: ({ url, request }: { url: URL; request: Request }) =>
-          request.mode === 'navigate' && isEnStaffPath(url.pathname),
+        urlPattern: ({ url, request }: { url: URL; request: Request }) => {
+          const path = url.pathname;
+          if (path.startsWith('/sw/')) return false;
+          const bare = path.replace(/\/+$/, '') || '/';
+          return (
+            request.mode === 'navigate' &&
+            (bare === '/dashboard' || bare === '/content-review')
+          );
+        },
         handler: 'NetworkOnly' as const,
         options: { precacheFallback: { fallbackURL: OFFLINE_URL } },
       },
