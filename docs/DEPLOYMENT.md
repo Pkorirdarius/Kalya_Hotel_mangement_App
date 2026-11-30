@@ -100,8 +100,23 @@ register with Safaricom; verify them in the Daraja portal before enabling C2B.
 Keep `MPESA_C2B_ENABLED=false` until those URLs are registered.
 
 If cards are enabled, set `CARD_GATEWAY` to the real provider (not `stub`) and
-provide `CARD_CONSUMER_KEY`, `CARD_CONSUMER_SECRET` and `CARD_CALLBACK_SECRET`.
-The site never collects or stores card numbers; the gateway handles card entry.
+provide `CARD_BASE_URL`, `CARD_CONSUMER_KEY`, `CARD_CONSUMER_SECRET`,
+`CARD_CALLBACK_SECRET`, `CARD_CALLBACK_URL`, `CARD_RETURN_URL`,
+`CARD_CANCEL_URL` and the registered `CARD_IPN_ID`. The production guard refuses
+to start while cards are enabled with `CARD_GATEWAY=stub`.
+
+Register the exact signed IPN URL before enabling `PAYMENTS_CARD_ENABLED=true`:
+
+```bash
+python manage.py register_card_ipn
+python manage.py setup_schedules
+```
+
+The command prints the `CARD_IPN_ID` to store in the environment; it never prints
+credentials. `setup_schedules` installs the fallback job that re-queries stuck
+card payments. The IPN is only a trigger: settlement requires a server-side
+transaction-status check. Card numbers, CVV and expiry dates are entered on the
+gateway's hosted page and never reach this application.
 
 ### Email and SMS
 

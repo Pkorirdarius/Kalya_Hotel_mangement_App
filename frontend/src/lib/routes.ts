@@ -19,7 +19,9 @@ export type RouteComponentId =
   | 'terms'
   | 'cancellation'
   | 'dashboard'
-  | 'content-review';
+  | 'content-review'
+  | 'payment-return'
+  | 'payment-cancel';
 
 export interface SiteRoute {
   /** Unprefixed path. English uses it directly; Kiswahili adds `/sw`. */
@@ -54,6 +56,18 @@ export const SITE_ROUTES: readonly SiteRoute[] = [
   { path: '/cancellation', id: 'cancellation', indexable: true },
   { path: '/dashboard', id: 'dashboard', indexable: false },
   { path: '/content-review', id: 'content-review', indexable: false },
+  {
+    path: '/payment/return/:publicId',
+    id: 'payment-return',
+    indexable: false,
+    dynamic: true,
+  },
+  {
+    path: '/payment/cancel/:publicId',
+    id: 'payment-cancel',
+    indexable: false,
+    dynamic: true,
+  },
 ];
 
 export const INDEXABLE_ROUTES = SITE_ROUTES.filter((route) => route.indexable);

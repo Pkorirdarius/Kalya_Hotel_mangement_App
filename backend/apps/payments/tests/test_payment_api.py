@@ -226,101 +226,29 @@ def test_mpesa_callback_requires_an_allowed_source_ip(
     assert PaymentWebhookEvent.objects.count() == 1
 
 
-def test_callback_secret_is_accepted_from_header(api, booking_payload, settings):
-    settings.CARD_CALLBACK_SECRET = "expected-secret"
-    reference = _create_booking(api, booking_payload)
-    initiated = _initiate(api, reference, method="card", email="amina@example.com")
-    payload = {
-        "event_id": "evt-card-header-secret",
-        "reference": initiated.json()["payment"]["provider_reference"],
-        "status": "succeeded",
-    }
+def test_legacy_card_webhook_cannot_settle_a_payment(api, booking_payload):
+    """The retired unsigned callback is acknowledged but never confirms money."""
 
-    response = api.post(
-        "/api/v1/payments/webhooks/card/",
-        payload,
-        format="json",
-        HTTP_X_CALLBACK_SECRET="expected-secret",
-    )
-
-    assert response.status_code == 200, response.content
-    assert PaymentWebhookEvent.objects.count() == 1
-
-
-def test_card_callback_is_idempotent_and_logged(api, booking_payload):
     reference = _create_booking(api, booking_payload)
     initiated = _initiate(api, reference, method="card", email="amina@example.com")
     assert initiated.status_code == 201, initiated.content
-    payment = initiated.json()["payment"]
-
-    payload = {
-        "event_id": "evt-card-1",
-        "reference": payment["provider_reference"],
-        "status": "succeeded",
-    }
-    first = api.post("/api/v1/payments/webhooks/card/", payload, format="json")
-    second = api.post("/api/v1/payments/webhooks/card/", payload, format="json")
-
-    assert first.status_code == 200, first.content
-    assert second.status_code == 200, second.content
-    assert first.json()["status"] == "accepted"
-    assert second.json()["status"] == "accepted"
-    assert PaymentWebhookEvent.objects.filter(provider=Payment.Provider.CARD).count() == 1
-    assert PaymentWebhookEvent.objects.get().processed is True
-
-    stored = Payment.objects.get(reference=payment["reference"])
-    assert stored.status == Payment.Status.SUCCEEDED
-    assert booking_status(reference) == BookingStatus.PENDING_CONFIRMATION
-
-
-def test_card_callback_requires_secret_when_configured(
-    api, booking_payload, settings
-):
-    settings.CARD_CALLBACK_SECRET = "expected-secret"
-    reference = _create_booking(api, booking_payload)
-    initiated = _initiate(api, reference, method="card", email="amina@example.com")
-    payment = initiated.json()["payment"]
-    payload = {
-        "event_id": "evt-card-secret",
-        "reference": payment["provider_reference"],
-        "status": "succeeded",
-    }
-
-    rejected = api.post(
-        "/api/v1/payments/webhooks/card/?secret=wrong", payload, format="json"
-    )
-    assert rejected.status_code == 403
-    assert PaymentWebhookEvent.objects.count() == 0
-
-    accepted = api.post(
-        "/api/v1/payments/webhooks/card/?secret=expected-secret",
-        payload,
-        format="json",
-    )
-    assert accepted.status_code == 200
-    assert accepted.json()["status"] == "accepted"
-
-
-def test_card_callback_failure_marks_payment_failed(api, booking_payload):
-    reference = _create_booking(api, booking_payload)
-    initiated = _initiate(api, reference, method="card", email="amina@example.com")
-    payment = initiated.json()["payment"]
+    payment_reference = initiated.json()["payment"]["reference"]
 
     response = api.post(
         "/api/v1/payments/webhooks/card/",
         {
-            "event_id": "evt-card-failed",
-            "reference": payment["provider_reference"],
-            "status": "declined",
-            "failure_message": "The card was declined.",
+            "event_id": "evt-legacy-card",
+            "reference": initiated.json()["payment"]["provider_reference"],
+            "status": "succeeded",
         },
         format="json",
+        HTTP_X_CALLBACK_SECRET="any-secret",
     )
 
-    assert response.status_code == 200
-    stored = Payment.objects.get(reference=payment["reference"])
-    assert stored.status == Payment.Status.FAILED
-    assert stored.failure_message == "The card was declined."
+    assert response.status_code == 200, response.content
+    assert response.json()["status"] == "accepted"
+    assert Payment.objects.get(reference=payment_reference).status == Payment.Status.PENDING
+    assert PaymentWebhookEvent.objects.count() == 0
     assert booking_status(reference) == BookingStatus.PENDING_PAYMENT
 
 

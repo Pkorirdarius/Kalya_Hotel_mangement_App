@@ -6,7 +6,7 @@ import { usePageMeta } from '../components/Page';
 import { useToast } from '../components/ToastProvider';
 import { HOTEL, addressText, whatsappHref } from '../config/hotel';
 import { useI18n } from '../i18n-context';
-import type { Booking, Payment, Quote } from '../lib/api/types';
+import type { Booking, Payment, PaymentInitiateResponse, Quote } from '../lib/api/types';
 import { useFormGuard } from '../lib/forms/useFormGuard';
 import { errorMessage, fieldErrors } from '../lib/query/errors';
 import {
@@ -128,6 +128,25 @@ const DOT_BASE = 'flex h-10 w-10 items-center justify-center rounded-full border
 const DOT_ACTIVE = 'border-forest bg-forest text-white';
 const DOT_COMPLETE = 'border-gold bg-gold text-forest-dark';
 const DOT_UPCOMING = 'border-line bg-white text-muted';
+
+/**
+ * Only absolute http(s) URLs from the payment initiator may become a browser
+ * navigation. A missing or malformed URL leaves the guest on the booking page.
+ */
+function hostedCheckoutUrl(payment: Payment | null | undefined): string | null {
+  if (!payment?.redirect_url) return null;
+  try {
+    const url = new URL(payment.redirect_url);
+    if (url.protocol === 'https:' || url.protocol === 'http:') return url.href;
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function redirectToHostedCheckout(url: string): void {
+  window.location.assign(url);
+}
 
 function errorClass(hasError: boolean): string {
   return hasError ? '!border-red-400' : '';
@@ -502,6 +521,15 @@ export function BookingPage() {
     return result;
   };
 
+  /** Card payments happen on the provider's hosted page, never in this form. */
+  const continueHostedCheckout = (result: PaymentInitiateResponse | null): boolean => {
+    if (!result || form.payment !== 'card') return false;
+    const url = hostedCheckoutUrl(result.payment);
+    if (!url) return false;
+    redirectToHostedCheckout(url);
+    return true;
+  };
+
   const applyServerErrors = (error: unknown) => {
     const next: Errors = {};
     for (const [key, messages] of Object.entries(fieldErrors(error))) {
@@ -557,13 +585,15 @@ export function BookingPage() {
         setBooking(target);
       }
 
+      let initiated: PaymentInitiateResponse | null = null;
       try {
-        await initiatePaymentFor(target);
+        initiated = await initiatePaymentFor(target);
       } catch (error) {
         setPayment(null);
         setPaymentMessage('');
         setFlowError(errorMessage(error));
       }
+      if (continueHostedCheckout(initiated)) return;
       goToStep(5);
     } catch (error) {
       applyServerErrors(error);
@@ -584,7 +614,8 @@ export function BookingPage() {
     setPaymentMessage('');
     paymentAttempt.current += 1;
     try {
-      await initiatePaymentFor(booking);
+      const initiated = await initiatePaymentFor(booking);
+      if (continueHostedCheckout(initiated)) return;
     } catch (error) {
       setFlowError(errorMessage(error));
     } finally {

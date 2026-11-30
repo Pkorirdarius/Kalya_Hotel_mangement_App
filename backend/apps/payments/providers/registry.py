@@ -13,6 +13,7 @@ from apps.payments.models import Payment
 from .base import BaseProvider
 from .card import BankTransferProvider, StubCardProvider
 from .mpesa import MpesaDarajaProvider
+from .pesapal import PesapalProvider
 
 PROVIDERS: dict[str, type[BaseProvider]] = {
     Payment.Provider.MPESA: MpesaDarajaProvider,
@@ -38,12 +39,28 @@ def is_enabled(method: str) -> bool:
     return bool(getattr(settings, flag, False))
 
 
-def get_provider(method: str) -> BaseProvider:
-    """Return the configured adapter for a payment method."""
+def get_configured_provider(method: str) -> BaseProvider:
+    """Return the adapter selected by environment, ignoring feature flags.
+
+    Callbacks need the adapter's signature rules even when guest checkout is
+    temporarily disabled; settlement still goes through guarded services.
+    """
 
     adapter = PROVIDERS.get(method)
+    if method == Payment.Provider.CARD:
+        # The stub stays the local/CI default. Production refuses to start when
+        # card payments are enabled with it, so this cannot silently go live.
+        if settings.CARD_GATEWAY.strip().lower() == "pesapal":
+            adapter = PesapalProvider
     if adapter is None:
         raise ProviderDisabled("Choose M-Pesa, card or bank transfer.")
+    return adapter()
+
+
+def get_provider(method: str) -> BaseProvider:
+    """Return the configured adapter for an enabled payment method."""
+
+    provider = get_configured_provider(method)
     if not is_enabled(method):
         raise ProviderDisabled("That payment method is not enabled.")
-    return adapter()
+    return provider

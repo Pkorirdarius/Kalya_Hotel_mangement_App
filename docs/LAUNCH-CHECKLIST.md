@@ -52,7 +52,10 @@ table and the UAT sign-off are complete.
 - [ ] `MPESA_CALLBACK_SECRET` set **and** Safaricom IP allow-list
       (`MPESA_ALLOWED_IPS`) populated.
 - [ ] If a card gateway is enabled, `CARD_GATEWAY` is not `stub` and
-      `CARD_CALLBACK_SECRET` is set. The redirect flow must be tested end to end.
+      `CARD_CALLBACK_SECRET`, `CARD_BASE_URL`, consumer key/secret and `CARD_IPN_ID`
+      are set. The signed IPN URL has been registered with the gateway via
+      `register_card_ipn`, `setup_schedules` has been run, and the hosted redirect
+      flow has been tested end to end.
 - [ ] Bank transfer details (`BANK_*`) match the hotel's real account.
 - [ ] Refund route and who may trigger it documented with the hotel.
 - [ ] One live low-value M-Pesa payment completed, matched to a booking, and

@@ -2,6 +2,9 @@ from django.urls import path
 
 from .views import (
     BookingPaymentInitiateView,
+    CardIpnSecretView,
+    CardIpnView,
+    CardPaymentStatusView,
     CardWebhookView,
     GymPaymentInitiateView,
     MpesaC2BConfirmationView,
@@ -42,4 +45,25 @@ urlpatterns = [
         name="mpesa-c2b-confirmation",
     ),
     path("webhooks/card/", CardWebhookView.as_view(), name="card-webhook"),
+    path("webhooks/card/ipn/", CardIpnView.as_view(), name="card-ipn"),
+    path(
+        "webhooks/card/ipn/<str:secret>/",
+        CardIpnSecretView.as_view(),
+        name="card-ipn-secret",
+    ),
+    path(
+        "card/<uuid:public_id>/status/",
+        CardPaymentStatusView.as_view(),
+        name="card-payment-status",
+    ),
+    path(
+        "card/<uuid:public_id>/return/",
+        CardPaymentStatusView.as_view(),
+        name="card-payment-return",
+    ),
+    path(
+        "card/<uuid:public_id>/cancel/",
+        CardPaymentStatusView.as_view(),
+        name="card-payment-cancel",
+    ),
 ]

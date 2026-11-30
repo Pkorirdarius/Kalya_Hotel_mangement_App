@@ -83,6 +83,11 @@ jobs:
           MPESA_CALLBACK_SECRET: ci-callback-secret
           CARD_GATEWAY: pesapal
           CARD_CALLBACK_SECRET: ci-card-secret
+          CARD_BASE_URL: https://gateway.example.test
+          CARD_CONSUMER_KEY: ci-consumer-key
+          CARD_CONSUMER_SECRET: ci-consumer-secret
+          CARD_IPN_ID: ci-ipn-id
+          CARD_REFUNDS_VIA_API: "false"
           HOTEL_PHONE: "+254 700 000 000"
           HOTEL_PHONE_HREF: "tel:+254700000000"
           HOTEL_EMAIL: stay@example.com

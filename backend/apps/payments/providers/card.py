@@ -2,7 +2,12 @@ from __future__ import annotations
 
 from django.conf import settings
 
+from apps.payments.signatures import verify_hmac_signature
+
 from .base import BaseProvider, ProviderResult
+
+
+STUB_SIGNATURE_HEADERS = ("X-Callback-Signature", "X-Signature")
 
 
 class StubCardProvider(BaseProvider):
@@ -33,6 +38,31 @@ class StubCardProvider(BaseProvider):
                 "payment page URL."
             ),
             sandbox=True,
+        )
+
+    def query_status(self, *, payment) -> ProviderResult:
+        """Sandbox status query: a stub never confirms money on its own."""
+
+        return ProviderResult(
+            ok=True,
+            status="pending",
+            provider_reference=payment.provider_reference,
+            message="Sandbox card payment is still pending.",
+            sandbox=True,
+        )
+
+    @staticmethod
+    def verify_signature(
+        *, payload: dict, headers: dict, secret: str = "", body: bytes = b""
+    ) -> bool:
+        """Local-only signature check for hosted-checkout tests and demos."""
+
+        return verify_hmac_signature(
+            payload=payload,
+            headers=headers,
+            secret=secret,
+            body=body,
+            header_names=STUB_SIGNATURE_HEADERS,
         )
 
 

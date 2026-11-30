@@ -27,6 +27,7 @@ env = environ.Env(
     THROTTLE_NEWSLETTER=(str, "10/hour"),
     THROTTLE_LOOKUP=(str, "30/hour"),
     THROTTLE_PAYMENT=(str, "30/hour"),
+    THROTTLE_WEBHOOK=(str, "120/min"),
     THROTTLE_LOGIN=(str, "10/min"),
     LOG_FORMAT=(str, "text"),
     SENTRY_DSN=(str, ""),
@@ -290,6 +291,7 @@ REST_FRAMEWORK = {
         "newsletter": env("THROTTLE_NEWSLETTER"),
         "lookup": env("THROTTLE_LOOKUP"),
         "payment": env("THROTTLE_PAYMENT"),
+        "webhook": env("THROTTLE_WEBHOOK"),
         "login": env("THROTTLE_LOGIN"),
     },
     # Behind the production proxy, use the first forwarded client IP for
@@ -415,6 +417,23 @@ CARD_BASE_URL = env("CARD_BASE_URL", default="")
 CARD_CONSUMER_KEY = env("CARD_CONSUMER_KEY", default="")
 CARD_CONSUMER_SECRET = env("CARD_CONSUMER_SECRET", default="")
 CARD_CALLBACK_SECRET = env("CARD_CALLBACK_SECRET", default="")
+# Hosted checkout: all gateway configuration is env-only. The IPN URL registered
+# with the gateway includes CARD_CALLBACK_SECRET as a path segment.
+CARD_IPN_ID = env("CARD_IPN_ID", default="")
+CARD_CALLBACK_URL = env(
+    "CARD_CALLBACK_URL",
+    default="http://localhost:8000/api/v1/payments/webhooks/card/ipn/",
+)
+CARD_RETURN_URL = env(
+    "CARD_RETURN_URL", default="http://localhost:5173/payment/return"
+)
+CARD_CANCEL_URL = env(
+    "CARD_CANCEL_URL", default="http://localhost:5173/payment/cancel"
+)
+# Money is only returned through the gateway when explicitly requested.
+CARD_REFUNDS_VIA_API = env.bool("CARD_REFUNDS_VIA_API", default=False)
+CARD_QUERY_STALE_MINUTES = env.int("CARD_QUERY_STALE_MINUTES", default=2)
+CARD_QUERY_MAX_ATTEMPTS = env.int("CARD_QUERY_MAX_ATTEMPTS", default=3)
 
 BANK_NAME = env("BANK_NAME", default="Equity Bank Kenya")
 BANK_ACCOUNT_NAME = env("BANK_ACCOUNT_NAME", default=HOTEL["LEGAL_NAME"])

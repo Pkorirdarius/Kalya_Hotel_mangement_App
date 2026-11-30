@@ -8,8 +8,10 @@ authorised finance user) confirms that the money was actually returned.
 
 from __future__ import annotations
 
-from decimal import Decimal, InvalidOperation
+from datetime import date, datetime, time, timedelta
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
+from django.conf import settings
 from django.db import transaction
 from django.db.models import Sum
 from django.utils import timezone
@@ -59,6 +61,42 @@ def available_for_refund(payment: Payment) -> Decimal:
     return max(Decimal("0"), payment.amount - refunded_total(payment))
 
 
+def _checkin_moment(checkin) -> datetime:
+    """Booking check-in is a date; the policy compares it with a timestamp."""
+
+    if isinstance(checkin, datetime):
+        return checkin
+    if isinstance(checkin, date):
+        value = datetime.combine(checkin, time.min)
+        return timezone.make_aware(value) if settings.USE_TZ else value
+    raise RefundError("Enter a valid check-in date.")
+
+
+def cancellation_refund_amount(
+    payment: Payment, *, checkin, now=None, communicated: bool = True
+) -> Decimal:
+    """Server-computed refund under the hotel's 24-hour cancellation rule.
+
+    Free until 24 hours before check-in; 50% of the amount paid when the guest
+    communicates a cancellation inside that window; no-show after check-in gets
+    nothing. `communicated` is a staff decision and defaults to True because a
+    guest who reaches this path has made contact.
+    """
+
+    now = now or timezone.now()
+    checkin_at = _checkin_moment(checkin)
+    booking = getattr(payment, "booking", None)
+    cutoff_hours = getattr(booking, "cancellation_cutoff_hours", 24) or 24
+    cutoff = checkin_at - timedelta(hours=cutoff_hours)
+    available = available_for_refund(payment)
+    if now >= checkin_at or not communicated:
+        return Decimal("0.00")
+    if now <= cutoff:
+        return available
+    half = (available * Decimal("0.5")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    return half
+
+
 @transaction.atomic
 def create_refund(
     *,
@@ -70,6 +108,7 @@ def create_refund(
     auto_settle: bool = False,
     allow_unsettled: bool = False,
     allow_excess: bool = False,
+    policy_checkin=None,
 ) -> Refund:
     """Create a refund for a settled payment and optionally settle it.
 
@@ -93,9 +132,14 @@ def create_refund(
 
     available = available_for_refund(payment) if payment.status in settled else Decimal("0")
     if amount is None:
-        if available <= 0:
-            raise RefundError("This payment has no amount available to refund.")
-        refund_amount = available
+        if policy_checkin is not None:
+            refund_amount = cancellation_refund_amount(payment, checkin=policy_checkin)
+            if refund_amount <= 0:
+                raise RefundError("No refund applies under the cancellation policy.")
+        else:
+            if available <= 0:
+                raise RefundError("This payment has no amount available to refund.")
+            refund_amount = available
     else:
         refund_amount = _as_amount(amount)
     if available and refund_amount > available and not allow_excess:
@@ -231,6 +275,20 @@ def request_provider_refund(refund: Refund, *, actor=None) -> Refund:
     if refund.status != Refund.Status.PENDING:
         return refund
     payment = Payment.objects.select_for_update().get(pk=refund.payment_id)
+    if payment.provider == Payment.Provider.CARD and (
+        not settings.CARD_REFUNDS_VIA_API
+        or settings.CARD_GATEWAY.strip().lower() == "stub"
+    ):
+        # Card refunds are opt-in. Without an explicitly configured gateway the
+        # refund stays in the finance queue; no money is marked returned.
+        record_payment_event(
+            event_type=PaymentEvent.EventType.REFUND,
+            payment=payment,
+            reason=f"Refund {refund.reference} requires manual settlement",
+            actor=actor,
+            metadata={"refund": refund.reference, "provider": payment.provider},
+        )
+        return refund
     try:
         result = get_provider(payment.provider).refund(
             payment=payment,
@@ -238,9 +296,14 @@ def request_provider_refund(refund: Refund, *, actor=None) -> Refund:
             reason=refund.reason,
         )
     except Exception as exc:  # a provider outage must not lose the refund record
-        return fail_refund(
-            refund, reason=f"Provider refund error ({type(exc).__name__})", actor=actor
+        record_payment_event(
+            event_type=PaymentEvent.EventType.REFUND,
+            payment=payment,
+            reason=f"Provider refund error ({type(exc).__name__}); finance must settle",
+            actor=actor,
+            metadata={"refund": refund.reference, "provider": payment.provider},
         )
+        return refund
     if result.status == "succeeded" and result.ok:
         return settle_refund(
             refund,
