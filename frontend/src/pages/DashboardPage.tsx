@@ -6,8 +6,9 @@ import { usePageMeta } from '../components/Page';
 import { useToast } from '../components/ToastProvider';
 import { HOTEL } from '../config/hotel';
 import { useI18n } from '../i18n-context';
-import { ApiError } from '../lib/api/client';
 import { paymentReportCsvUrl } from '../lib/api/endpoints';
+import { staffApiConfigIssue } from '../lib/api/config';
+import { staffErrorKind } from '../lib/api/errorKind';
 import type {
   ActivityRow,
   DeskAction,
@@ -183,18 +184,18 @@ function LoadingScreen() {
   );
 }
 
-function LoginScreen() {
+function LoginScreen({ notice }: { notice?: string | null }) {
   const { t } = useI18n();
   const login = useStaffLoginMutation();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
 
-  const errorMessage =
-    login.error instanceof ApiError
-      ? login.error.message
-      : login.isError
-        ? t('dash.login.error')
-        : null;
+  const loginKind = login.isError ? staffErrorKind(login.error) : null;
+  const errorMessage = loginKind
+    ? loginKind === 'config' || loginKind === 'offline' || loginKind === 'server'
+      ? t(`dash.error.${loginKind}`)
+      : t(`dash.login.error.${loginKind}`)
+    : null;
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -260,6 +261,14 @@ function LoginScreen() {
               />
             </div>
 
+            {notice ? (
+              <p
+                role="alert"
+                className="rounded-xl border border-amber-300/30 bg-amber-400/10 px-3 py-2 text-[12px] leading-relaxed text-amber-100"
+              >
+                {notice}
+              </p>
+            ) : null}
             {errorMessage ? (
               <p
                 role="alert"
@@ -711,9 +720,16 @@ export function DashboardPage() {
     return <LoadingScreen />;
   }
 
+  const configIssue = staffApiConfigIssue();
+  if (configIssue) {
+    return <LoginScreen notice={t('dash.error.config')} />;
+  }
+
   const user = staff.data?.user;
   if (!user) {
-    return <LoginScreen />;
+    const kind = staff.isError ? staffErrorKind(staff.error) : 'unauthenticated';
+    const notice = kind === 'other' ? null : t(`dash.error.${kind}`);
+    return <LoginScreen notice={notice} />;
   }
 
   return <FrontDeskBoard user={user} />;

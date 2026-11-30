@@ -92,11 +92,14 @@ function mockFetch(
     authenticated?: boolean;
     exportGuestData?: boolean;
     newBookingCount?: number;
+    meStatus?: number;
+    meNetworkError?: boolean;
   } = {},
 ) {
   let authenticated = options.authenticated ?? false;
   const exportGuestData = options.exportGuestData ?? false;
   const newBookingCount = options.newBookingCount ?? 0;
+  const meStatus = options.meStatus ?? 403;
   let queue: Array<Record<string, unknown>> = [
     queueItem(),
     queueItem({
@@ -140,12 +143,13 @@ function mockFetch(
 
     if (url.includes('/auth/csrf/')) return jsonResponse(200, {});
     if (url.includes('/staff/auth/me/')) {
+      if (options.meNetworkError) return Promise.reject(new TypeError('Failed to fetch'));
       return authenticated
         ? jsonResponse(200, staffBody(exportGuestData))
-        : jsonResponse(403, {
+        : jsonResponse(meStatus, {
             error: {
-              code: 'permission_denied',
-              message: 'You do not have permission to perform this action.',
+              code: meStatus === 401 ? 'not_authenticated' : 'permission_denied',
+              message: 'Staff access required.',
               fields: null,
               request_id: null,
             },
@@ -371,6 +375,35 @@ describe('DashboardPage', () => {
     expect(
       screen.queryByRole('heading', { name: 'Today at a glance' }),
     ).not.toBeInTheDocument();
+  });
+
+  it('shows a sign-in prompt when the session check is unauthenticated', async () => {
+    vi.stubGlobal('fetch', mockFetch({ meStatus: 401 }));
+    renderDashboard();
+
+    expect(
+      await screen.findByText('Please sign in to open the front desk.'),
+    ).toBeInTheDocument();
+  });
+
+  it('shows a permission message when the account is not front desk staff', async () => {
+    vi.stubGlobal('fetch', mockFetch({ meStatus: 403 }));
+    renderDashboard();
+
+    expect(
+      await screen.findByText('This account does not have front desk access.'),
+    ).toBeInTheDocument();
+  });
+
+  it('shows a server-unreachable message when the session check fails', async () => {
+    vi.stubGlobal('fetch', mockFetch({ meNetworkError: true }));
+    renderDashboard();
+
+    expect(
+      await screen.findByText(
+        'We could not reach the hotel server. Check the connection and try again.',
+      ),
+    ).toBeInTheDocument();
   });
 
   it('alerts the desk when a booking arrived within ten minutes', async () => {

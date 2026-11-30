@@ -1061,6 +1061,42 @@ const entries: Record<string, Entry> = {
     sw: 'Tumia akaunti yako ya wafanyakazi wa hoteli. Toka uondoka dawati.',
   },
   'dash.login.loading': { en: 'Checking your session…', sw: 'Inakagua kipindi chako…' },
+  'dash.error.config': {
+    en: 'The front desk app cannot reach the hotel API. Ask ICT to set VITE_API_URL to the HTTPS backend address.',
+    sw: 'Programu ya mapokezi haiwezi kufikia API ya hoteli. Mwambie ICT aweke VITE_API_URL kwa anwani ya HTTPS ya seva.',
+  },
+  'dash.error.offline': {
+    en: 'We could not reach the hotel server. Check the connection and try again.',
+    sw: 'Hatukuweza kufikia seva ya hoteli. Angalia muunganisho na jaribu tena.',
+  },
+  'dash.error.unauthenticated': {
+    en: 'Please sign in to open the front desk.',
+    sw: 'Tafadhali ingia ili kufungua mapokezi.',
+  },
+  'dash.error.forbidden': {
+    en: 'This account does not have front desk access.',
+    sw: 'Akaunti hii haina ruhusa ya mapokezi.',
+  },
+  'dash.error.server': {
+    en: 'The hotel server is not responding. Try again shortly.',
+    sw: 'Seva ya hoteli haijibu. Jaribu tena punde.',
+  },
+  'dash.error.other': {
+    en: 'We could not complete that request. Please try again.',
+    sw: 'Hatukuweza kukamilisha ombi hilo. Tafadhali jaribu tena.',
+  },
+  'dash.login.error.unauthenticated': {
+    en: 'Check your username and password, then try again.',
+    sw: 'Angalia jina la mtumiaji na nenosiri, kisha jaribu tena.',
+  },
+  'dash.login.error.forbidden': {
+    en: 'This account does not have front desk access.',
+    sw: 'Akaunti hii haina ruhusa ya mapokezi.',
+  },
+  'dash.login.error.other': {
+    en: 'We could not sign you in. Check your details and try again.',
+    sw: 'Hatukuweza kukuingiza. Angalia taarifa zako na ujaribu tena.',
+  },
   'dash.logout': { en: 'Sign out', sw: 'Toka' },
   'dash.logout.error': {
     en: 'We could not sign you out. Please try again.',
