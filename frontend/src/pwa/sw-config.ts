@@ -40,6 +40,23 @@ export function isEnStaffPath(pathname: string): boolean {
   return !pathname.startsWith(`${SW_PATH_PREFIX}/`) && isStaffPath(pathname);
 }
 
+export interface PwaEnvironment {
+  pathname: string;
+  production: boolean;
+  secureContext: boolean;
+  hasServiceWorker: boolean;
+}
+
+/** Registration happens only on staff pages, over HTTPS, in production builds. */
+export function canRegisterFrontDeskPwa(environment: PwaEnvironment): boolean {
+  return (
+    environment.production &&
+    environment.secureContext &&
+    environment.hasServiceWorker &&
+    isStaffPath(environment.pathname)
+  );
+}
+
 export function matchesSensitiveUrl(url: string): boolean {
   return SENSITIVE_URL_PATTERN.test(url);
 }
