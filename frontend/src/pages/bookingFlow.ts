@@ -60,9 +60,9 @@ export function isPaymentPending(status: Payment['status'] | undefined): boolean
 }
 
 export function isPaymentSucceeded(status: Payment['status'] | undefined): boolean {
-  return status === 'succeeded';
+  return status === 'succeeded' || status === 'partially_refunded';
 }
 
 export function isPaymentFailed(status: Payment['status'] | undefined): boolean {
-  return status === 'failed' || status === 'cancelled';
+  return status === 'failed' || status === 'cancelled' || status === 'expired';
 }

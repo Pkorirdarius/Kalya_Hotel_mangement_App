@@ -2,15 +2,25 @@
 
 from __future__ import annotations
 
+import importlib
 import uuid
+from datetime import timedelta
 from decimal import Decimal
+from types import SimpleNamespace
 
 import pytest
 from django.db import IntegrityError, transaction
+from django.utils import timezone
 
 from apps.bookings.models import Booking, BookingStatus
+from apps.bookings.services.bookings import expire_stale_holds
 from apps.common.models import AuditLog
-from apps.payments.admin import PaymentAdmin, PaymentEventAdmin, RefundAdmin
+from apps.payments.admin import (
+    PaymentAdmin,
+    PaymentEventAdmin,
+    PaymentWebhookEventAdmin,
+    RefundAdmin,
+)
 from apps.payments.models import Payment, PaymentEvent, PaymentWebhookEvent, Refund
 from apps.payments.refunds import (
     RefundError,
@@ -19,7 +29,12 @@ from apps.payments.refunds import (
     request_provider_refund,
     settle_refund,
 )
-from apps.payments.transitions import IllegalTransition, transition
+from apps.payments.transitions import (
+    IllegalTransition,
+    override_payment_amount,
+    record_payment_event,
+    transition,
+)
 
 pytestmark = pytest.mark.django_db
 
@@ -211,6 +226,7 @@ def test_disabled_payment_method_cannot_be_initiated(api, booking_payload, setti
         (Payment, PaymentAdmin),
         (Refund, RefundAdmin),
         (PaymentEvent, PaymentEventAdmin),
+        (PaymentWebhookEvent, PaymentWebhookEventAdmin),
     ],
 )
 def test_financial_admin_records_are_read_only(model, admin_class):
@@ -219,3 +235,122 @@ def test_financial_admin_records_are_read_only(model, admin_class):
     assert site_admin.has_add_permission(request) is False
     assert site_admin.has_change_permission(request) is False
     assert site_admin.has_delete_permission(request) is False
+
+
+def test_audit_event_strips_secrets_and_full_phone_numbers():
+    payment = _payment()
+    event = record_payment_event(
+        event_type=PaymentEvent.EventType.SECURITY_EVENT,
+        payment=payment,
+        reason="secret=abc123 from 0712345678",
+        metadata={"token": "abc123", "phone": "0712345678", "safe": "ok"},
+    )
+    assert "abc123" not in event.reason
+    assert "0712345678" not in event.reason
+    assert event.metadata["token"] == "***"
+    assert event.metadata["phone"] == "***"
+    assert event.metadata["safe"] == "ok"
+
+
+def test_price_override_is_audited_and_only_allowed_before_settlement():
+    payment = _payment()
+    updated = override_payment_amount(
+        payment, Decimal("1200.00"), reason="Corrected the room quote"
+    )
+    assert updated.amount == Decimal("1200.00")
+    assert PaymentEvent.objects.filter(
+        payment=payment, event_type=PaymentEvent.EventType.PRICE_OVERRIDE
+    ).exists()
+    assert AuditLog.objects.filter(action="payment.price_override").exists()
+
+    transition(updated, Payment.Status.SUCCEEDED, reason="Paid")
+    with pytest.raises(IllegalTransition):
+        override_payment_amount(
+            updated, Decimal("900.00"), reason="Too late after settlement"
+        )
+
+
+def test_late_callback_after_hold_expiry_is_flagged_not_confirmed(
+    api, booking_payload
+):
+    reference = api.post(
+        "/api/v1/bookings/", booking_payload, format="json"
+    ).json()["booking"]["reference"]
+    initiated = api.post(
+        f"/api/v1/payments/bookings/{reference}/",
+        {"method": "mpesa", "phone": "0712345678", "email": "amina@example.com"},
+        format="json",
+    )
+    assert initiated.status_code == 201
+
+    booking = Booking.objects.get(reference=reference)
+    booking.hold_expires_at = timezone.now() - timedelta(minutes=1)
+    booking.save(update_fields=("hold_expires_at",))
+    expire_stale_holds()
+    booking.refresh_from_db()
+    assert booking.status == BookingStatus.EXPIRED
+
+    paid = Payment.objects.get(reference=initiated.json()["payment"]["reference"])
+    callback = {
+        "Body": {
+            "stkCallback": {
+                "CheckoutRequestID": paid.checkout_request_id,
+                "ResultCode": 0,
+                "CallbackMetadata": {
+                    "Item": [
+                        {"Name": "Amount", "Value": int(paid.amount)},
+                        {"Name": "MpesaReceiptNumber", "Value": "LATE123"},
+                    ]
+                },
+            }
+        }
+    }
+    response = api.post("/api/v1/payments/webhooks/mpesa/", callback, format="json")
+    assert response.status_code == 200
+
+    paid.refresh_from_db()
+    assert paid.status == Payment.Status.SUCCEEDED
+    assert paid.requires_review is True
+    assert "no longer payable" in paid.review_reason
+    booking.refresh_from_db()
+    assert booking.status == BookingStatus.EXPIRED
+    assert PaymentEvent.objects.filter(
+        payment=paid, event_type=PaymentEvent.EventType.SECURITY_EVENT
+    ).exists()
+
+
+def test_provider_reference_migration_rejects_duplicates_with_a_clear_message():
+    migration = importlib.import_module(
+        "apps.payments.migrations."
+        "0003_paymentevent_refund_payment_public_id_and_more"
+    )
+    rows = [
+        (1, "mpesa", "RECEIPT-1"),
+        (2, "mpesa", "RECEIPT-1"),
+        (3, "mpesa", ""),
+    ]
+
+    class FakeQuerySet:
+        def using(self, alias):
+            assert alias == "default"
+            return self
+
+        def exclude(self, **kwargs):
+            assert kwargs == {"provider_reference": ""}
+            return self
+
+        def order_by(self, *fields):
+            return self
+
+        def values_list(self, *fields):
+            return self
+
+        def iterator(self):
+            return iter(rows)
+
+    fake_apps = SimpleNamespace(
+        get_model=lambda app_label, model_name: SimpleNamespace(objects=FakeQuerySet())
+    )
+    schema_editor = SimpleNamespace(connection=SimpleNamespace(alias="default"))
+    with pytest.raises(RuntimeError, match="duplicate provider references"):
+        migration.reject_duplicate_provider_references(fake_apps, schema_editor)

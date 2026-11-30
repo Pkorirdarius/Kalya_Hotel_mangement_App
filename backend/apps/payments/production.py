@@ -19,6 +19,7 @@ def enforce_production_payment_settings(
     mpesa_simulate: bool,
     card_gateway: str,
     card_callback_secret: str,
+    payments_card_enabled: bool = False,
     mpesa_callback_secret: str = "",
     mpesa_allowed_ips: Iterable[str] = (),
 ) -> None:
@@ -43,6 +44,13 @@ def enforce_production_payment_settings(
         raise ImproperlyConfigured(
             "CARD_CALLBACK_SECRET is required when CARD_GATEWAY is not 'stub'. "
             "Without it the card callback endpoint cannot authenticate the gateway."
+        )
+
+    if payments_card_enabled and card_gateway.strip().lower() == "stub":
+        raise ImproperlyConfigured(
+            "Card payments are enabled but CARD_GATEWAY is 'stub'. Configure a "
+            "real hosted-checkout gateway (for example pesapal) or set "
+            "PAYMENTS_CARD_ENABLED=false before starting production."
         )
 
     # Safaricom does not sign callbacks, so production needs at least one way to

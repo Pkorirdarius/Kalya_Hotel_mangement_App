@@ -46,6 +46,20 @@ cd backend
 Development settings use SQLite automatically, enable payment simulation and
 print email to the console. The API is served at `http://localhost:8000`.
 
+For Postgres-only row-lock tests (including `transition()` races), start the
+pinned Postgres 16 service and point the suite at it:
+
+```powershell
+docker compose -f docker-compose.postgres.yml up -d
+cd backend
+$env:USE_SQLITE='false'; $env:POSTGRES_HOST='localhost'
+..\.venv\Scripts\python.exe -m pytest -q
+```
+
+The same tests run in the required `Backend (Postgres)` CI job; a skipped
+concurrency test fails that job. Python is pinned to **3.14** by `.python-version`,
+CI and `ops/backend.Dockerfile`.
+
 ### Frontend
 
 ```powershell

@@ -35,6 +35,7 @@ enforce_production_payment_settings(
     mpesa_simulate=MPESA_SIMULATE,  # noqa: F405
     card_gateway=CARD_GATEWAY,  # noqa: F405
     card_callback_secret=CARD_CALLBACK_SECRET,  # noqa: F405
+    payments_card_enabled=PAYMENTS_CARD_ENABLED,  # noqa: F405
     mpesa_callback_secret=MPESA_CALLBACK_SECRET,  # noqa: F405
     mpesa_allowed_ips=MPESA_ALLOWED_IPS,  # noqa: F405
 )

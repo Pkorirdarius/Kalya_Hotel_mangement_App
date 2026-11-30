@@ -16,9 +16,9 @@ host or the same reverse proxy.
 
 ## 1. Prerequisites
 
-- Python 3.12+ (the repo's `.venv` is created at the repository root).
+- Python **3.14** (pinned by `.python-version`, CI and `ops/backend.Dockerfile`).
 - Node.js 20+ and npm.
-- Postgres 15+.
+- Postgres **16** (`docker-compose.postgres.yml` starts a local matching instance).
 - A public HTTPS domain for the API (for M-Pesa callbacks) and for the site.
 - A reverse proxy (nginx/Caddy) that terminates TLS.
 

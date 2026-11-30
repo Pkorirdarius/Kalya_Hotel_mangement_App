@@ -648,11 +648,24 @@ export function BookingPage() {
     URL.revokeObjectURL(url);
   };
 
-  const paymentBadge = paymentSucceeded
-    ? { label: t('payment.statusSucceeded'), className: 'pill bg-white text-forest ring-1 ring-line' }
-    : paymentFailed
-      ? { label: t('payment.statusFailed'), className: 'pill bg-red-50 text-red-700 ring-1 ring-red-200' }
-      : { label: t('payment.statusPending'), className: 'pill bg-gold-soft text-gold-deep ring-1 ring-gold/30' };
+  const paymentBadge = (() => {
+    if (paymentStatus === 'partially_refunded') {
+      return { label: t('payment.statusPartiallyRefunded'), className: 'pill bg-gold-soft text-gold-deep ring-1 ring-gold/30' };
+    }
+    if (paymentStatus === 'refunded') {
+      return { label: t('manage.paymentRefunded'), className: 'pill bg-red-50 text-red-700 ring-1 ring-red-200' };
+    }
+    if (paymentStatus === 'expired') {
+      return { label: t('payment.statusExpired'), className: 'pill bg-red-50 text-red-700 ring-1 ring-red-200' };
+    }
+    if (paymentSucceeded) {
+      return { label: t('payment.statusSucceeded'), className: 'pill bg-white text-forest ring-1 ring-line' };
+    }
+    if (paymentFailed) {
+      return { label: t('payment.statusFailed'), className: 'pill bg-red-50 text-red-700 ring-1 ring-red-200' };
+    }
+    return { label: t('payment.statusPending'), className: 'pill bg-gold-soft text-gold-deep ring-1 ring-gold/30' };
+  })();
 
   const confirmedEmail = booking?.email ?? form.email.trim();
   const confirmedRoom = booking?.room_type_name ?? t(room.nameKey);

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
 
 from django.db import transaction
 
@@ -16,7 +17,7 @@ from apps.common.audit import record_audit
 from apps.common.context import get_current_user, get_request_id
 
 from .models import Payment, PaymentEvent
-from .sanitize import redact_payload
+from .sanitize import redact_payload, scrub_text
 
 logger = logging.getLogger(__name__)
 
@@ -112,7 +113,7 @@ def record_payment_event(
         event_type=event_type,
         from_status=from_status,
         to_status=to_status,
-        reason=reason[:255],
+        reason=scrub_text(reason)[:255],
         actor=actor,
         metadata=redact_payload(metadata or {}),
         request_id=(request_id or get_request_id() or "")[:64],
@@ -128,7 +129,9 @@ def record_security_event(
 ) -> PaymentEvent:
     """Security-relevant callback abuse, signature failures and mismatches."""
 
-    logger.warning("payment.security_event kind=%s detail=%s", kind, detail[:120])
+    logger.warning(
+        "payment.security_event kind=%s detail=%s", kind, scrub_text(detail)[:120]
+    )
     return record_payment_event(
         event_type=PaymentEvent.EventType.SECURITY_EVENT,
         payment=payment,
@@ -212,3 +215,66 @@ def transition(
         },
     )
     return TransitionResult(locked, True, from_status, new_status)
+
+
+@transaction.atomic
+def override_payment_amount(
+    payment: Payment,
+    new_amount,
+    *,
+    reason: str,
+    actor=None,
+) -> Payment:
+    """The only supported way to change a payment amount.
+
+    Prices normally come from the booking quote. A staff correction is allowed
+    only before settlement and always writes a PaymentEvent plus an AuditLog
+    entry, so finance can explain the difference against the provider statement.
+    """
+
+    try:
+        amount = Decimal(str(new_amount))
+    except (InvalidOperation, TypeError, ValueError) as exc:
+        raise IllegalTransition("Enter a valid KES amount.") from exc
+    if amount <= 0:
+        raise IllegalTransition("A payment amount must be greater than zero.")
+    reason = (reason or "").strip()
+    if len(reason) < 5:
+        raise IllegalTransition("Give a clear reason for the price override.")
+
+    locked = Payment.objects.select_for_update().get(pk=payment.pk)
+    if locked.status not in (Payment.Status.INITIATED, Payment.Status.PENDING):
+        raise IllegalTransition(
+            "A settled payment cannot be repriced; issue a refund instead."
+        )
+    old_amount = locked.amount
+    if old_amount == amount:
+        return locked
+
+    locked.amount = amount
+    locked.save(update_fields=("amount", "updated_at"))
+    event = record_payment_event(
+        event_type=PaymentEvent.EventType.PRICE_OVERRIDE,
+        payment=locked,
+        from_status=str(old_amount),
+        to_status=str(amount),
+        reason=reason,
+        actor=actor,
+        metadata={
+            "old_amount": str(old_amount),
+            "new_amount": str(amount),
+            "currency": locked.currency,
+        },
+    )
+    record_audit(
+        "payment.price_override",
+        actor=actor,
+        entity_type="payment",
+        entity_id=locked.reference,
+        metadata={
+            "old_amount": str(old_amount),
+            "new_amount": str(amount),
+            "event_id": event.pk,
+        },
+    )
+    return locked

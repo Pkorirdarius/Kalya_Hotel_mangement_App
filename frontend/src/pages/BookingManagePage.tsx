@@ -95,9 +95,13 @@ export function BookingManagePage() {
   const paymentLabel = (() => {
     if (!payment) return t('manage.noPayment');
     if (payment.status === 'succeeded') return t('payment.statusSucceeded');
+    if (payment.status === 'partially_refunded') {
+      return t('payment.statusPartiallyRefunded');
+    }
     if (payment.status === 'failed' || payment.status === 'cancelled') {
       return t('payment.statusFailed');
     }
+    if (payment.status === 'expired') return t('payment.statusExpired');
     if (payment.status === 'refunded') return t('manage.paymentRefunded');
     return t('payment.statusPending');
   })();

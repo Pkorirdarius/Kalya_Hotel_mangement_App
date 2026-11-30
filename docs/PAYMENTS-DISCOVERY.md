@@ -14,7 +14,7 @@ instead of creating a parallel one.
 
 | Item | Found |
 | --- | --- |
-| Backend | Django **5.2.19**, Python **3.14.4** locally (CI uses 3.13), Django REST Framework **3.18.3**, drf-spectacular, django-filter |
+| Backend | Django **5.2.19**, Python **3.14** pinned locally/CI/production (local venv 3.14.4), Django REST Framework **3.18.3**, drf-spectacular, django-filter |
 | Frontend | React + TypeScript + Vite, React Query, Tailwind, Vitest, Playwright |
 | Database | **Postgres 16** in CI/staging/production; SQLite opt-in for local dev/test (`USE_SQLITE=true`) |
 | Settings | Split package `backend/config/settings/{base,dev,test,staging,prod}.py`, `django-environ` reads `/.env` or `/backend/.env` |

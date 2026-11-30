@@ -13,6 +13,7 @@ def _valid(**overrides):
         "mpesa_simulate": False,
         "card_gateway": "stub",
         "card_callback_secret": "",
+        "payments_card_enabled": False,
         "mpesa_callback_secret": "callback-secret",
         "mpesa_allowed_ips": (),
     }
@@ -23,7 +24,11 @@ def _valid(**overrides):
 def test_valid_production_payment_settings_pass():
     enforce_production_payment_settings(**_valid())
     enforce_production_payment_settings(
-        **_valid(card_gateway="pesapal", card_callback_secret="card-secret")
+        **_valid(
+            card_gateway="pesapal",
+            card_callback_secret="card-secret",
+            payments_card_enabled=True,
+        )
     )
     enforce_production_payment_settings(
         **_valid(mpesa_callback_secret="", mpesa_allowed_ips=("196.201.214.200",))
@@ -38,6 +43,7 @@ def test_valid_production_payment_settings_pass():
         {"mpesa_simulate": True},
         {"card_gateway": "pesapal", "card_callback_secret": ""},
         {"card_gateway": "PESAPAL", "card_callback_secret": "   "},
+        {"card_gateway": "stub", "payments_card_enabled": True},
     ],
 )
 def test_unsafe_production_payment_settings_refuse_to_start(overrides):

@@ -20,39 +20,43 @@ def remove_public_ids(apps, schema_editor):
     Payment.objects.using(schema_editor.connection.alias).update(public_id=None)
 
 
-def deduplicate_provider_references(apps, schema_editor):
-    """Keep the first reference and preserve later values in raw_response."""
+def reject_duplicate_provider_references(apps, schema_editor):
+    """Refuse the unique constraint until duplicate references are resolved by a human.
+
+    Provider references identify settled money. Silently rewriting one would
+    break reconciliation with M-Pesa/card/bank statements, so the migration
+    fails with the exact conflicting rows instead. The operation has a no-op
+    reverse: if it succeeded, there was nothing to restore.
+    """
+
+    from collections import defaultdict
 
     Payment = apps.get_model("payments", "Payment")
-    seen = set()
+    seen = defaultdict(list)
     queryset = (
         Payment.objects.using(schema_editor.connection.alias)
         .exclude(provider_reference="")
         .order_by("pk")
+        .values_list("pk", "provider", "provider_reference")
     )
-    for payment in queryset.iterator():
-        key = (payment.provider, payment.provider_reference)
-        if key in seen:
-            raw = dict(payment.raw_response or {})
-            raw["_duplicate_provider_reference"] = payment.provider_reference
-            payment.raw_response = raw
-            payment.provider_reference = (
-                f"{payment.provider_reference[:100]}-DUP-{payment.pk}"
-            )[:120]
-            payment.save(update_fields=["provider_reference", "raw_response"])
-        else:
-            seen.add(key)
+    for pk, provider, reference in queryset.iterator():
+        seen[(provider, reference)].append(pk)
 
-
-def restore_provider_references(apps, schema_editor):
-    Payment = apps.get_model("payments", "Payment")
-    for payment in Payment.objects.using(schema_editor.connection.alias).all().iterator():
-        raw = dict(payment.raw_response or {})
-        original = raw.pop("_duplicate_provider_reference", None)
-        if original:
-            payment.provider_reference = original
-            payment.raw_response = raw
-            payment.save(update_fields=["provider_reference", "raw_response"])
+    duplicates = [
+        (provider, reference, pks)
+        for (provider, reference), pks in seen.items()
+        if len(pks) > 1
+    ]
+    if duplicates:
+        details = "; ".join(
+            f"{provider}/{reference}: payments {', '.join(str(pk) for pk in pks)}"
+            for provider, reference, pks in duplicates[:10]
+        )
+        raise RuntimeError(
+            "Cannot add unique_payment_provider_reference: duplicate provider "
+            f"references exist ({details}). Resolve them manually and re-run "
+            "the migration; no payment data was changed."
+        )
 
 
 class Migration(migrations.Migration):
@@ -119,8 +123,8 @@ class Migration(migrations.Migration):
             field=models.CharField(choices=[('initiated', 'Initiated'), ('pending', 'Pending'), ('succeeded', 'Succeeded'), ('failed', 'Failed'), ('cancelled', 'Cancelled'), ('expired', 'Expired'), ('refunded', 'Refunded'), ('partially_refunded', 'Partially refunded')], db_index=True, default='initiated', max_length=20),
         ),
         migrations.RunPython(
-            deduplicate_provider_references,
-            restore_provider_references,
+            reject_duplicate_provider_references,
+            migrations.RunPython.noop,
         ),
         migrations.AddConstraint(
             model_name='payment',

@@ -2964,10 +2964,12 @@ export interface components {
          *     * `succeeded` - Succeeded
          *     * `failed` - Failed
          *     * `cancelled` - Cancelled
+         *     * `expired` - Expired
          *     * `refunded` - Refunded
+         *     * `partially_refunded` - Partially refunded
          * @enum {string}
          */
-        PaymentStatusEnum: "initiated" | "pending" | "succeeded" | "failed" | "cancelled" | "refunded";
+        PaymentStatusEnum: "initiated" | "pending" | "succeeded" | "failed" | "cancelled" | "expired" | "refunded" | "partially_refunded";
         PaymentSummary: {
             reference: string;
             provider: string;

@@ -75,6 +75,7 @@ HOTEL = {
     "PHONE_HREF": env("HOTEL_PHONE_HREF", default="tel:+254207654321"),
     "EMAIL": env("HOTEL_EMAIL", default="stay@westpremierhotel.co.ke"),
     "ADDRESS": env("HOTEL_ADDRESS", default="Kapenguria, West Pokot, Kenya"),
+    "MAP_QUERY": env("HOTEL_MAP_QUERY", default="Westlands,Kapenguria,Kenya"),
     # Values below are launch placeholders and must be confirmed by the hotel.
     "CANCELLATION_CUTOFF_HOURS": env.int(
         "HOTEL_CANCELLATION_CUTOFF_HOURS", default=48

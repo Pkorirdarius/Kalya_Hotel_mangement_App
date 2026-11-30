@@ -7,6 +7,23 @@ every caller (services, transitions, webhooks) uses the same redaction rules.
 
 from __future__ import annotations
 
+import re
+
+# Free-text audit reasons can accidentally contain a phone number or a secret
+# copied from a provider message. Scrub before writing an append-only event.
+_PHONE_RE = re.compile(r"(?<!\d)(?:\+?254|0)7\d{8}(?!\d)")
+_CREDENTIAL_RE = re.compile(
+    r"(?i)\b(secret|token|password|passkey|authorization|signature|pin|cvv)\b\s*[:=]\s*\S+"
+)
+
+
+def scrub_text(value) -> str:
+    """Mask phone numbers and inline credentials in an audit reason."""
+
+    text = _CREDENTIAL_RE.sub(lambda match: f"{match.group(1)}=***", str(value))
+    return _PHONE_RE.sub("***", text)
+
+
 def mask_phone(value: str) -> str:
     """Store only enough of a payer phone to match a callback and reconcile."""
 
