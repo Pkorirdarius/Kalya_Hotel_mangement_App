@@ -70,10 +70,11 @@ domain as well as a `*.vercel.app` preview, list both exact origins.
 
 ### CSP
 
-The deployed CSP is report-only, so it does not block the API today. When it
-is converted to enforcing mode, add the backend origin to `connect-src` (keep
-`plausible.io`) and keep `worker-src 'self'` for the service worker. Do not
-add remote font origins; the app uses self-hosted fonts.
+The deployed CSP is report-only, so it does not block the API today. It now
+also declares `worker-src 'self'` and `manifest-src 'self'`, which are the
+directives the installed app needs. When it is converted to enforcing mode,
+add the backend origin to `connect-src` (keep `plausible.io`). Do not add
+remote font origins; the app uses self-hosted fonts.
 
 ### Backend deployment order
 
@@ -100,19 +101,24 @@ JSON after signing in, and check container logs for 500s if it does not.
 
 ## 3. Install
 
+The worker registers only on `/dashboard` and `/content-review` (including
+`/sw/…`) in production HTTPS builds. Guest pages never register it, and the
+install controls are not rendered until a staff page is open.
+
 ### Desktop (Chrome/Edge)
 
 1. Open the front desk dashboard over HTTPS.
 2. Sign in.
-3. Choose **Install app** in the dashboard header, or use the browser menu
-   “Install/Cast, save & share → Install page as app”.
+3. Choose the floating **Install app** button at the lower right of the signed-in
+   staff dashboard, or use the browser menu “Install/Cast, save & share →
+   Install page as app”.
 4. The app opens in its own window. Pin it to the taskbar/dock if desired.
 
 ### Android tablet (Chrome)
 
 1. Open the dashboard URL over HTTPS and sign in.
 2. Use the browser menu “Install app” / “Add to Home screen”, or tap the
-   **Install app** button in the dashboard header.
+   floating **Install app** button on the signed-in staff dashboard.
 3. Confirm the prompt. Launch “WP Desk” from the home screen.
 
 ### iPad / iPhone (Safari)
@@ -124,14 +130,25 @@ JSON after signing in, and check container logs for 500s if it does not.
 
 ## 4. Updates and offline behaviour
 
-- The service worker uses `generateSW` and `autoUpdate`. When a new build is
-  detected, a visible “New version available — Refresh” prompt appears. Tap
-  it after the desk is idle; the app reloads on the new version.
+- The service worker is generated with `generateSW` and `registerType: 'prompt'`
+  (no automatic reload). When a new build is detected, a visible **New version
+  available — Refresh** prompt appears. Tap it after the desk is idle; the app
+  reloads on the new version.
 - Only the app shell (JS, CSS, fonts, icons) is precached. **All API, payment
-  and callback traffic is NetworkOnly** and is never cached. No guest, staff,
+  and callback traffic is NetworkOnly for every HTTP method** and is never
+  cached. Guest routes have no navigation fallback; the worker handles only
+  `/dashboard` and `/content-review` (and their `/sw/…` forms). No guest, staff,
   booking or payment data is stored by the service worker.
-- If the internet is unavailable, an EN/SW offline page explains that bookings
-  and payments need a connection. Stale booking data is never displayed.
+- If the internet is unavailable, staff see an unmissable in-app offline overlay.
+  Direct offline navigation falls back to the static EN (`/offline.html`) or SW
+  (`/offline-sw.html`) page. Both explain that bookings and payments need a
+  connection. Stale booking data is never displayed.
+- On landing, staff see large controls for new bookings awaiting confirmation,
+  today's arrivals, bank transfers pending and payments needing review. Items
+  inside the response target (10 minutes by default) are highlighted.
+- The existing new-booking banner is reused. Staff can enable a short local
+  chime once with **Enable booking sound**; the pending count also appears in
+  the tab title and app badge where the browser supports badging.
 - Signing out clears app-created caches and the tab badge. The installed app
   stays installed; the next sign-in fetches fresh data.
 

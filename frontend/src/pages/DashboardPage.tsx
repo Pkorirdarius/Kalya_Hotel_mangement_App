@@ -520,7 +520,10 @@ function ReportsPanel() {
     t(PAYMENT_KEY[status] ?? 'dash.payment.pending');
 
   return (
-    <section className="mt-8 rounded-3xl border border-white/10 bg-white/[0.04] p-5 lg:p-6">
+    <section
+      id="front-desk-reports"
+      className="mt-8 rounded-3xl border border-white/10 bg-white/[0.04] p-5 lg:p-6"
+    >
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
           <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-gold">
@@ -791,13 +794,13 @@ function FrontDeskBoard({ user }: { user: User }) {
   useEffect(() => {
     const baseTitle = t('meta.dashboard.title');
     const title = newBookingCount > 0 ? `(${newBookingCount}) ${baseTitle}` : baseTitle;
-    // Parent page metadata runs first on mount; a frame later keeps the count.
-    const frame = window.requestAnimationFrame(() => {
+    // Parent page metadata also writes document.title; defer so the count wins.
+    const timer = window.setTimeout(() => {
       document.title = title;
-    });
+    }, 0);
     setPendingBadge(newBookingCount);
     return () => {
-      window.cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
       setPendingBadge(0);
     };
   }, [newBookingCount, t]);
@@ -816,7 +819,6 @@ function FrontDeskBoard({ user }: { user: User }) {
 
   const targetMinutes = queue.data?.target_minutes ?? 10;
   const escalateMinutes = queue.data?.escalate_minutes ?? 8;
-  const newBookingCount = queue.data?.new_booking_count ?? 0;
   const newBookingWindow = queue.data?.new_booking_window_minutes ?? 10;
   const undoSecondsLeft =
     lastAction?.action.undo_deadline != null
@@ -896,6 +898,27 @@ function FrontDeskBoard({ user }: { user: User }) {
     }
   };
 
+  const enableSound = () => {
+    if (!playNewBookingChime()) {
+      showToast(t('dash.sound.error'), 'error');
+      return;
+    }
+    writeSoundEnabled(true);
+    setSoundEnabled(true);
+    showToast(t('dash.sound.toast'), 'success');
+  };
+
+  const focusSection = (id: string) => {
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const reportRows = payments.data?.results ?? [];
+  const bankPendingCount = reportRows.filter(
+    (row) => row.provider === 'bank_transfer' && row.status === 'pending',
+  ).length;
+  const reviewCount = reportRows.filter((row) => row.requires_review).length;
+  const canSeeReports = Boolean(user.capabilities.export_guest_data);
+
   const refresh = () => {
     void queue.refetch();
     void activity.refetch();
@@ -906,6 +929,7 @@ function FrontDeskBoard({ user }: { user: User }) {
 
   return (
     <div className="min-h-screen bg-[#071a14]">
+      <FrontDeskPwa />
       <main className="min-h-screen">
         <header className="border-b border-white/10 bg-forest-dark">
           <div className="mx-auto flex min-h-[68px] max-w-[1440px] items-center justify-between gap-2 px-4 sm:gap-4 lg:px-8">
@@ -978,6 +1002,28 @@ function FrontDeskBoard({ user }: { user: User }) {
                 </span>
                 <span>{t('dash.refresh')}</span>
               </button>
+              {soundEnabled ? (
+                <span
+                  role="status"
+                  className="inline-flex min-h-[28px] items-center gap-1 text-[10px] font-bold text-[#3DDC84]"
+                >
+                  <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                    volume_up
+                  </span>
+                  {t('dash.sound.on')}
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={enableSound}
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#3DDC84]/30 px-3 text-[10px] font-bold text-[#3DDC84] transition hover:bg-[#3DDC84]/10"
+                >
+                  <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                    volume_off
+                  </span>
+                  {t('dash.sound.enable')}
+                </button>
+              )}
               {queue.data?.generated_at ? (
                 <p className="text-[10px] text-white/60">
                   {t('dash.updated', { time: formatClock(queue.data.generated_at, language) })}
@@ -1005,6 +1051,54 @@ function FrontDeskBoard({ user }: { user: User }) {
               </p>
             </div>
           ) : null}
+
+          <section
+            aria-label={t('dash.quick.eyebrow')}
+            className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
+          >
+            {[
+              {
+                key: 'bookings',
+                value: String(newBookingCount),
+                target: 'front-desk-queue',
+                enabled: true,
+              },
+              {
+                key: 'arrivals',
+                value: overview.data ? String(overview.data.arrivals) : '—',
+                target: 'front-desk-reports',
+                enabled: canSeeReports,
+              },
+              {
+                key: 'transfers',
+                value: payments.data ? String(bankPendingCount) : '—',
+                target: 'front-desk-reports',
+                enabled: canSeeReports,
+              },
+              {
+                key: 'review',
+                value: payments.data ? String(reviewCount) : '—',
+                target: 'front-desk-reports',
+                enabled: canSeeReports,
+              },
+            ].map((card) => (
+              <button
+                key={card.key}
+                type="button"
+                disabled={!card.enabled}
+                onClick={() => focusSection(card.target)}
+                className="flex min-h-[104px] flex-col items-start justify-between rounded-2xl border border-white/10 bg-white/[0.06] p-4 text-left transition hover:border-gold/40 hover:bg-white/[0.09] disabled:cursor-default disabled:hover:border-white/10 disabled:hover:bg-white/[0.06]"
+              >
+                <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-white/60">
+                  {t(`dash.quick.${card.key}`)}
+                </span>
+                <span className="font-serif text-4xl text-white">{card.value}</span>
+                <span className="text-[10px] font-semibold text-gold">
+                  {card.enabled ? t('dash.quick.note') : '\u00a0'}
+                </span>
+              </button>
+            ))}
+          </section>
 
           <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
             {[
@@ -1091,7 +1185,7 @@ function FrontDeskBoard({ user }: { user: User }) {
           ) : null}
 
           <div className="mt-6 grid gap-5 xl:grid-cols-[1.5fr_1fr]">
-            <section>
+            <section id="front-desk-queue">
               <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
                 <div>
                   <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/60">
@@ -1160,6 +1254,8 @@ function FrontDeskBoard({ user }: { user: User }) {
                     const deadlineLabel = overdue
                       ? t('dash.queue.overdue', { time: formatCountdown(overdueFor) })
                       : t('dash.queue.due', { time: formatCountdown(remaining) });
+                    const nearTarget =
+                      !overdue && remaining > 0 && remaining <= targetMinutes * 60;
                     const busy =
                       Boolean(busyItem) &&
                       busyItem?.entity_type === item.entity_type &&
@@ -1169,7 +1265,11 @@ function FrontDeskBoard({ user }: { user: User }) {
                       <article
                         key={itemKey(item)}
                         className={`rounded-2xl border bg-white p-4 shadow-soft ${
-                          overdue ? 'border-red-200 ring-1 ring-red-100' : 'border-white/10'
+                          overdue
+                            ? 'border-red-200 ring-1 ring-red-100'
+                            : nearTarget
+                              ? 'border-gold/50 ring-1 ring-gold/20'
+                              : 'border-white/10'
                         }`}
                       >
                         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -1190,6 +1290,11 @@ function FrontDeskBoard({ user }: { user: User }) {
                               </span>
                               {deadlineLabel}
                             </span>
+                            {nearTarget ? (
+                              <span className="pill bg-gold-soft text-gold-deep">
+                                {t('dash.queue.targetSoon', { minutes: targetMinutes })}
+                              </span>
+                            ) : null}
                           </div>
                           <span className="text-[11px] text-muted">
                             {t('dash.queue.received', {

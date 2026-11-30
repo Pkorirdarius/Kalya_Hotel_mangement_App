@@ -1126,6 +1126,10 @@ const entries: Record<string, Entry> = {
     en: 'New-booking sound enabled on this device.',
     sw: 'Sauti ya nafasi mpya imewashwa kwenye kifaa hiki.',
   },
+  'dash.sound.error': {
+    en: 'This browser cannot play the booking sound.',
+    sw: 'Kivinjari hiki hakiwezi kutoa sauti ya nafasi.',
+  },
   'dash.quick.eyebrow': { en: 'At a glance', sw: 'Kwa muhtasari' },
   'dash.quick.bookings': {
     en: 'New bookings',
