@@ -32,6 +32,12 @@ SCHEDULES = [
         "minutes": 1,
     },
     {
+        "name": "Query stale M-Pesa STK payments",
+        "func": "apps.payments.mpesa.query_stale_mpesa_payments",
+        "schedule_type": "I",
+        "minutes": 2,
+    },
+    {
         "name": "Send tomorrow's arrival reminders",
         "func": "apps.notifications.reminders.send_arrival_reminders",
         "schedule_type": "D",

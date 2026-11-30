@@ -25,6 +25,12 @@ from apps.common.anti_spam import (
 )
 from apps.facilities.models import GymDayPass
 from apps.payments.models import Payment
+from apps.payments.mpesa import (
+    ACCEPTED,
+    REJECTED,
+    process_c2b_confirmation,
+    process_c2b_validation,
+)
 from apps.payments.providers.card import BankTransferProvider
 from apps.payments.serializers import (
     PaymentInitiateResponseSerializer,
@@ -44,6 +50,7 @@ from apps.payments.services import (
     process_card_callback,
     process_mpesa_callback,
 )
+from apps.payments.transitions import record_security_event
 
 
 def _booking_or_404(reference: str) -> Booking:
@@ -70,6 +77,19 @@ def _simulation_enabled() -> bool:
     return bool(
         settings.PAYMENTS_SANDBOX and settings.PAYMENT_SIMULATION_ALLOWED
     )
+
+
+def _callback_authorised(request, *, secret: str, allowed_ips=()) -> None:
+    """Reject unsigned M-Pesa/card callbacks before any payment state changes."""
+
+    if secret:
+        supplied = request.headers.get("X-Callback-Secret") or request.query_params.get(
+            "secret", ""
+        )
+        if not hmac.compare_digest(str(supplied), str(secret)):
+            raise PermissionDenied("Invalid callback secret.")
+    if allowed_ips and request.META.get("REMOTE_ADDR", "") not in allowed_ips:
+        raise PermissionDenied("Callback source is not allowed.")
 
 
 @extend_schema(tags=["payments"])
@@ -200,23 +220,70 @@ class MpesaWebhookView(APIView):
         parameters=[OpenApiParameter("secret", str, required=False)],
     )
     def post(self, request):
-        secret = settings.MPESA_CALLBACK_SECRET
-        if secret:
-            supplied = request.headers.get("X-Callback-Secret") or request.query_params.get(
-                "secret", ""
-            )
-            if not hmac.compare_digest(str(supplied), str(secret)):
-                raise PermissionDenied("Invalid callback secret.")
-        allowed_ips = settings.MPESA_ALLOWED_IPS
-        if allowed_ips:
-            client_ip = request.META.get("REMOTE_ADDR", "")
-            if client_ip not in allowed_ips:
-                raise PermissionDenied("Callback source is not allowed.")
+        _callback_authorised(
+            request,
+            secret=settings.MPESA_CALLBACK_SECRET,
+            allowed_ips=settings.MPESA_ALLOWED_IPS,
+        )
         try:
             process_mpesa_callback(request.data, signature_valid=True)
         except InvalidCallback as exc:
             raise ValidationError({"detail": str(exc)}) from exc
         return Response({"ResultCode": 0, "ResultDesc": "Accepted"})
+
+
+@method_decorator(csrf_exempt, name="dispatch")
+class MpesaC2BValidationView(APIView):
+    """Daraja C2B validation URL: accept only traceable, expected money."""
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    @extend_schema(
+        tags=["webhooks"], request=None, responses=WebhookAckSerializer
+    )
+    def post(self, request):
+        _callback_authorised(
+            request,
+            secret=settings.MPESA_CALLBACK_SECRET,
+            allowed_ips=settings.MPESA_ALLOWED_IPS,
+        )
+        try:
+            result = process_c2b_validation(request.data, signature_valid=True)
+        except InvalidCallback as exc:
+            record_security_event(
+                kind="invalid_c2b_payload", detail=str(exc)
+            )
+            result = REJECTED
+        return Response(result)
+
+
+@method_decorator(csrf_exempt, name="dispatch")
+class MpesaC2BConfirmationView(APIView):
+    """Daraja C2B confirmation URL: apply money only after validation."""
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    @extend_schema(
+        tags=["webhooks"], request=None, responses=WebhookAckSerializer
+    )
+    def post(self, request):
+        _callback_authorised(
+            request,
+            secret=settings.MPESA_CALLBACK_SECRET,
+            allowed_ips=settings.MPESA_ALLOWED_IPS,
+        )
+        try:
+            result = process_c2b_confirmation(request.data, signature_valid=True)
+        except InvalidCallback as exc:
+            # Safaricom retries unacknowledged confirmations; acknowledge a
+            # malformed body but leave no payment state changed and log it.
+            record_security_event(
+                kind="invalid_c2b_payload", detail=str(exc)
+            )
+            result = ACCEPTED
+        return Response(result)
 
 
 @method_decorator(csrf_exempt, name="dispatch")
@@ -237,13 +304,7 @@ class CardWebhookView(APIView):
         parameters=[OpenApiParameter("secret", str, required=False)],
     )
     def post(self, request):
-        secret = settings.CARD_CALLBACK_SECRET
-        if secret:
-            supplied = request.headers.get("X-Callback-Secret") or request.query_params.get(
-                "secret", ""
-            )
-            if not hmac.compare_digest(str(supplied), str(secret)):
-                raise PermissionDenied("Invalid callback secret.")
+        _callback_authorised(request, secret=settings.CARD_CALLBACK_SECRET)
         event = process_card_callback(request.data, signature_valid=True)
         return Response(
             {

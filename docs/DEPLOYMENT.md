@@ -81,7 +81,23 @@ MPESA_PASSKEY=...
 MPESA_CALLBACK_URL=https://api.example.com/api/v1/payments/webhooks/mpesa/
 MPESA_CALLBACK_SECRET=<random shared secret>
 MPESA_ALLOWED_IPS=<Safaricom production IPs, comma separated>
+MPESA_QUERY_STALE_MINUTES=2
+MPESA_QUERY_MAX_ATTEMPTS=3
 ```
+
+`manage.py setup_schedules` registers the STK Query fallback every 2 minutes;
+after that many attempts a still-pending payment is left for staff review. If
+paybill/C2B is enabled, register these Daraja URLs and set the matching flags:
+
+```dotenv
+MPESA_C2B_ENABLED=true
+MPESA_C2B_VALIDATION_URL=https://api.example.com/api/v1/payments/webhooks/mpesa/c2b/validation/
+MPESA_C2B_CONFIRMATION_URL=https://api.example.com/api/v1/payments/webhooks/mpesa/c2b/confirmation/
+```
+
+`MPESA_C2B_VALIDATION_URL` and `MPESA_C2B_CONFIRMATION_URL` document the URLs to
+register with Safaricom; verify them in the Daraja portal before enabling C2B.
+Keep `MPESA_C2B_ENABLED=false` until those URLs are registered.
 
 If cards are enabled, set `CARD_GATEWAY` to the real provider (not `stub`) and
 provide `CARD_CONSUMER_KEY`, `CARD_CONSUMER_SECRET` and `CARD_CALLBACK_SECRET`.

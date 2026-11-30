@@ -68,8 +68,15 @@ def create_refund(
     actor=None,
     idempotency_key: str | None = None,
     auto_settle: bool = False,
+    allow_unsettled: bool = False,
+    allow_excess: bool = False,
 ) -> Refund:
-    """Create a refund for a settled payment and optionally settle it."""
+    """Create a refund for a settled payment and optionally settle it.
+
+    `allow_unsettled` is only for money that arrived by C2B against a payment
+    that was never confirmed. It records the return without pretending the
+    payment itself was ever settled.
+    """
 
     payment = Payment.objects.select_for_update().get(pk=payment.pk)
     if idempotency_key:
@@ -77,11 +84,21 @@ def create_refund(
         if existing is not None:
             return existing
 
-    available = available_for_refund(payment)
-    if available <= 0:
+    settled = (
+        Payment.Status.SUCCEEDED,
+        Payment.Status.PARTIALLY_REFUNDED,
+    )
+    if payment.status not in settled and not allow_unsettled:
         raise RefundError("This payment has no amount available to refund.")
-    refund_amount = available if amount is None else _as_amount(amount)
-    if refund_amount > available:
+
+    available = available_for_refund(payment) if payment.status in settled else Decimal("0")
+    if amount is None:
+        if available <= 0:
+            raise RefundError("This payment has no amount available to refund.")
+        refund_amount = available
+    else:
+        refund_amount = _as_amount(amount)
+    if available and refund_amount > available and not allow_excess:
         raise RefundError(
             f"Only {available} {payment.currency} is available to refund."
         )
@@ -149,24 +166,34 @@ def settle_refund(
         update_fields=("status", "provider_reference", "raw_response", "updated_at")
     )
 
-    remaining = payment.amount - refunded_total(payment)
-    target = (
-        Payment.Status.REFUNDED
-        if remaining <= 0
-        else Payment.Status.PARTIALLY_REFUNDED
+    settled = (
+        Payment.Status.SUCCEEDED,
+        Payment.Status.PARTIALLY_REFUNDED,
     )
-    transition(
-        payment,
-        target,
-        actor=actor,
-        reason=f"Refund {refund.reference} settled",
-        metadata={"refund": refund.reference, "amount": str(refund.amount)},
-        set_fields={"refunded_at": timezone.now()} if remaining <= 0 else {},
-    )
+    if payment.status in settled:
+        remaining = payment.amount - refunded_total(payment)
+        target = (
+            Payment.Status.REFUNDED
+            if remaining <= 0
+            else Payment.Status.PARTIALLY_REFUNDED
+        )
+        transition(
+            payment,
+            target,
+            actor=actor,
+            reason=f"Refund {refund.reference} settled",
+            metadata={"refund": refund.reference, "amount": str(refund.amount)},
+            set_fields={"refunded_at": timezone.now()} if remaining <= 0 else {},
+        )
+        to_status = target
+    else:
+        # C2B money can arrive against a payment that never settled. Record the
+        # return, but do not claim the payment itself was paid and refunded.
+        to_status = payment.status
     record_payment_event(
         event_type=PaymentEvent.EventType.REFUND,
         payment=payment,
-        to_status=target,
+        to_status=to_status,
         reason=f"Refund {refund.reference} settled by provider",
         actor=actor,
         metadata={"refund": refund.reference, "amount": str(refund.amount)},

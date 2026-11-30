@@ -399,6 +399,7 @@ def _mpesa_phone_error(payment: Payment, raw_phone) -> str:
     return ""
 
 
+@transaction.atomic
 def process_mpesa_callback(payload: dict, *, signature_valid: bool = True) -> PaymentWebhookEvent:
     """Idempotent M-Pesa callback processing.
 
@@ -496,6 +497,26 @@ def process_mpesa_callback(payload: dict, *, signature_valid: bool = True) -> Pa
             event.processed = True
             event.save(update_fields=("processed", "error"))
             return event
+        duplicate = (
+            Payment.objects.filter(
+                provider=Payment.Provider.MPESA, provider_reference=receipt
+            )
+            .exclude(pk=payment.pk)
+            .exists()
+        )
+        if duplicate:
+            error = f"M-Pesa receipt {receipt} already belongs to another payment."
+            event.error = error
+            event.processed = True
+            event.save(update_fields=("processed", "error"))
+            _mark_for_review(payment, error, kind="duplicate_provider_reference")
+            record_security_event(
+                kind="duplicate_provider_reference",
+                detail=error,
+                payment=payment,
+                metadata={"receipt": receipt},
+            )
+            return event
         complete_payment(
             payment=payment,
             success=True,
@@ -527,6 +548,7 @@ def process_mpesa_callback(payload: dict, *, signature_valid: bool = True) -> Pa
     return event
 
 
+@transaction.atomic
 def process_card_callback(
     payload: dict, *, signature_valid: bool = True
 ) -> PaymentWebhookEvent:

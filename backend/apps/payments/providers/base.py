@@ -39,6 +39,10 @@ class ProviderResult:
     failure_code: str = ""
     failure_message: str = ""
     message: str = ""
+    # Authoritative amount/payer returned by a query or callback. The domain
+    # service still checks these against the stored Payment before settling it.
+    amount: str = ""
+    phone: str = ""
     raw_request: dict = field(default_factory=dict)
     raw_response: dict = field(default_factory=dict)
     sandbox: bool = False

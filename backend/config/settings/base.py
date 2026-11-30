@@ -378,6 +378,12 @@ PAYMENTS_CARD_ENABLED = env.bool("PAYMENTS_CARD_ENABLED", default=True)
 PAYMENTS_BANK_ENABLED = env.bool("PAYMENTS_BANK_ENABLED", default=True)
 # A pending STK Push older than this many minutes is queried from Daraja.
 MPESA_QUERY_STALE_MINUTES = env.int("MPESA_QUERY_STALE_MINUTES", default=2)
+# Never query one STK Push more than this many times; staff intervention wins.
+MPESA_QUERY_MAX_ATTEMPTS = env.int("MPESA_QUERY_MAX_ATTEMPTS", default=3)
+# C2B (paybill) callbacks are opt-in because they require URL registration.
+MPESA_C2B_ENABLED = env.bool("MPESA_C2B_ENABLED", default=False)
+MPESA_C2B_VALIDATION_URL = env("MPESA_C2B_VALIDATION_URL", default="")
+MPESA_C2B_CONFIRMATION_URL = env("MPESA_C2B_CONFIRMATION_URL", default="")
 # Separate flag for anything that can mark a payment paid without a gateway.
 # Development and test enable it; production forces it off and refuses to start.
 PAYMENT_SIMULATION_ALLOWED = env.bool(

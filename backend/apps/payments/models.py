@@ -71,6 +71,10 @@ class Payment(TimeStampedModel):
     review_reason = models.CharField(max_length=255, blank=True)
     paid_at = models.DateTimeField(null=True, blank=True)
     refunded_at = models.DateTimeField(null=True, blank=True)
+    # STK Query fallback bookkeeping. Operational fields only: they never
+    # influence the amount or the authoritative provider status.
+    query_attempts = models.PositiveIntegerField(default=0)
+    last_queried_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ("-created_at",)

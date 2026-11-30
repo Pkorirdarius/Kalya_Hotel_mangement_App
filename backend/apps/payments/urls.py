@@ -4,6 +4,8 @@ from .views import (
     BookingPaymentInitiateView,
     CardWebhookView,
     GymPaymentInitiateView,
+    MpesaC2BConfirmationView,
+    MpesaC2BValidationView,
     MpesaWebhookView,
     PaymentDetailView,
     PaymentMethodsView,
@@ -29,5 +31,15 @@ urlpatterns = [
         name="payment-sandbox-complete",
     ),
     path("webhooks/mpesa/", MpesaWebhookView.as_view(), name="mpesa-webhook"),
+    path(
+        "webhooks/mpesa/c2b/validation/",
+        MpesaC2BValidationView.as_view(),
+        name="mpesa-c2b-validation",
+    ),
+    path(
+        "webhooks/mpesa/c2b/confirmation/",
+        MpesaC2BConfirmationView.as_view(),
+        name="mpesa-c2b-confirmation",
+    ),
     path("webhooks/card/", CardWebhookView.as_view(), name="card-webhook"),
 ]
