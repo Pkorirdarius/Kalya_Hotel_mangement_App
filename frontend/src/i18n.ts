@@ -1117,6 +1117,33 @@ const entries: Record<string, Entry> = {
     en: 'New bookings · {count} received in the last {minutes} minutes.',
     sw: 'Nafasi mpya · {count} zimepokelewa katika dakika {minutes} zilizopita.',
   },
+  'dash.sound.enable': {
+    en: 'Enable booking sound',
+    sw: 'Washa sauti ya nafasi',
+  },
+  'dash.sound.on': { en: 'Sound on', sw: 'Sauti imewashwa' },
+  'dash.sound.toast': {
+    en: 'New-booking sound enabled on this device.',
+    sw: 'Sauti ya nafasi mpya imewashwa kwenye kifaa hiki.',
+  },
+  'dash.quick.eyebrow': { en: 'At a glance', sw: 'Kwa muhtasari' },
+  'dash.quick.bookings': {
+    en: 'New bookings',
+    sw: 'Nafasi mpya',
+  },
+  'dash.quick.arrivals': { en: "Today's arrivals", sw: 'Waliofika leo' },
+  'dash.quick.transfers': {
+    en: 'Bank transfers pending',
+    sw: 'Uhamisho wa benki unasubiri',
+  },
+  'dash.quick.review': {
+    en: 'Payments to review',
+    sw: 'Malipo ya kukaguliwa',
+  },
+  'dash.quick.note': {
+    en: 'Open list',
+    sw: 'Fungua orodha',
+  },
   'dash.queue.eyebrow': { en: 'Live queue', sw: 'Foleni ya moja kwa moja' },
   'dash.queue.title': { en: 'Needs a decision', sw: 'Inahitaji uamuzi' },
   'dash.queue.text': {
@@ -1136,6 +1163,10 @@ const entries: Record<string, Entry> = {
   'dash.queue.received': { en: 'Received {time}', sw: 'Imepokelewa {time}' },
   'dash.queue.due': { en: 'Due in {time}', sw: 'Inadaiwa baada ya {time}' },
   'dash.queue.overdue': { en: 'Overdue {time}', sw: 'Imechelewa {time}' },
+  'dash.queue.targetSoon': {
+    en: 'Within {minutes} min',
+    sw: 'Ndani ya dakika {minutes}',
+  },
   'dash.queue.confirmLabel': { en: 'Confirm {name}', sw: 'Thibitisha {name}' },
   'dash.queue.declineLabel': { en: 'Decline {name}', sw: 'Kataa {name}' },
   'dash.queue.callLabel': { en: 'Call {name}', sw: 'Piga simu {name}' },
@@ -1561,6 +1592,20 @@ const entries: Record<string, Entry> = {
     en: 'Draft story — pending marketing review.',
     sw: 'Hadithi ya rasimu — inasubiri kupitiwa na idara ya masoko.',
   },
+
+  'pwa.install': { en: 'Install app', sw: 'Sakinisha programu' },
+  'pwa.install.ios': {
+    en: 'On iPhone or iPad, tap Share → Add to Home Screen.',
+    sw: 'Kwenye iPhone au iPad, bonyeza Share → Ongeza kwenye Skrini ya Nyumbani.',
+  },
+  'pwa.update.title': { en: 'New version available', sw: 'Toleo jipya linapatikana' },
+  'pwa.update.button': { en: 'Refresh', sw: 'Onyesha upya' },
+  'pwa.offline.title': { en: 'You are offline', sw: 'Huna muunganisho' },
+  'pwa.offline.body': {
+    en: 'Bookings and payments need an internet connection. Reconnect, then try again.',
+    sw: 'Nafasi na malipo zinahitaji muunganisho wa intaneti. Ungana tena, kisha jaribu.',
+  },
+  'pwa.offline.retry': { en: 'Try again', sw: 'Jaribu tena' },
 };
 
 const translations = entries as Record<string, Entry>;

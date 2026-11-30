@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { BrandLockup } from '../components/Logo';
 import { Link } from '../components/LocalizedLink';
 
@@ -6,6 +6,9 @@ import { usePageMeta } from '../components/Page';
 import { useToast } from '../components/ToastProvider';
 import { HOTEL } from '../config/hotel';
 import { useI18n } from '../i18n-context';
+import { setPendingBadge } from '../pwa/badge';
+import { playNewBookingChime } from '../pwa/chime';
+import { FrontDeskPwa } from '../pwa/FrontDeskPwa';
 import { paymentReportCsvUrl } from '../lib/api/endpoints';
 import { staffApiConfigIssue } from '../lib/api/config';
 import { staffErrorKind } from '../lib/api/errorKind';
@@ -36,6 +39,24 @@ import { addDaysISO, todayISO } from '../utils';
 interface RecentAction {
   action: DeskAction;
   item: QueueItem;
+}
+
+const SOUND_KEY = 'frontdesk.sound.enabled';
+
+function readSoundEnabled(): boolean {
+  try {
+    return window.localStorage.getItem(SOUND_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeSoundEnabled(enabled: boolean): void {
+  try {
+    window.localStorage.setItem(SOUND_KEY, enabled ? '1' : '0');
+  } catch {
+    // A private browser may refuse storage; the button still works this visit.
+  }
 }
 
 const PAYMENT_KEY: Record<string, string> = {
@@ -744,14 +765,42 @@ function FrontDeskBoard({ user }: { user: User }) {
 
   const queue = useFrontDeskQueue({ poll: true });
   const activity = useFrontDeskActivity(12);
+  const today = todayISO();
+  const overview = useStaffOverview(today);
+  const payments = usePaymentReport(addDaysISO(today, -29), today);
   const actionMutation = useFrontDeskActionMutation();
   const escalateMutation = useEscalateOverdueMutation();
   const logoutMutation = useStaffLogoutMutation();
+  const [soundEnabled, setSoundEnabled] = useState(readSoundEnabled);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, []);
+
+  const newBookingCount = queue.data?.new_booking_count ?? 0;
+  const previousNewCount = useRef(newBookingCount);
+
+  useEffect(() => {
+    if (newBookingCount > previousNewCount.current && soundEnabled) {
+      playNewBookingChime();
+    }
+    previousNewCount.current = newBookingCount;
+  }, [newBookingCount, soundEnabled]);
+
+  useEffect(() => {
+    const baseTitle = t('meta.dashboard.title');
+    const title = newBookingCount > 0 ? `(${newBookingCount}) ${baseTitle}` : baseTitle;
+    // Parent page metadata runs first on mount; a frame later keeps the count.
+    const frame = window.requestAnimationFrame(() => {
+      document.title = title;
+    });
+    setPendingBadge(newBookingCount);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      setPendingBadge(0);
+    };
+  }, [newBookingCount, t]);
 
   const items = useMemo(
     () => (queue.data?.items ?? []).filter((item) => !hiddenItems.has(itemKey(item))),
