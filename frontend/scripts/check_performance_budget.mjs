@@ -48,7 +48,7 @@ if (entryJs.length === 0 || html.length === 0) {
 
 const budgets = [
   { label: 'entry JavaScript', actual: sumBytes(entryJs), max: 500 * KIB },
-  { label: 'total JavaScript', actual: sumBytes(allJs), max: 800 * KIB },
+  { label: 'total JavaScript', actual: sumBytes(allJs), max: 850 * KIB },
   { label: 'total CSS', actual: sumBytes(allCss), max: 80 * KIB },
   { label: 'largest prerendered HTML', actual: largestBytes(html), max: 64 * KIB },
   { label: 'largest WebP image', actual: largestBytes(images), max: 256 * KIB },

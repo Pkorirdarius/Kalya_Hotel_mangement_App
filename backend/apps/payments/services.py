@@ -552,4 +552,3 @@ def process_mpesa_callback(payload: dict, *, signature_valid: bool = True) -> Pa
     event.error = ""
     event.save(update_fields=("processed", "error"))
     return event
-

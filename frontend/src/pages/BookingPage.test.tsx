@@ -195,10 +195,10 @@ function mockFetch(
 
 async function reachStepTwo(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole('button', { name: 'Choose a room' }));
-  await waitFor(() => {
-    expect(screen.queryAllByText(/checking availability/i)).toHaveLength(0);
+  const addGuestDetails = await screen.findByRole('button', {
+    name: 'Add guest details',
   });
-  await user.click(screen.getByRole('button', { name: 'Add guest details' }));
+  await user.click(addGuestDetails);
   await screen.findByLabelText('First name');
 }
 
