@@ -402,7 +402,7 @@ export function DiningPage() {
                     <span className="material-symbols-outlined text-[17px] text-gold-deep" aria-hidden="true">
                       call
                     </span>
-                    <span>+254 20 765 4321 · ext. 3</span>
+                    <span>{HOTEL.contact.phoneDisplay} · ext. 3</span>
                   </p>
                 </div>
                 <p className="mt-4 text-[11px] leading-relaxed text-muted">{t('dining.coffeeNote')}</p>
