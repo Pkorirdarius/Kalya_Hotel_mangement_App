@@ -111,7 +111,7 @@ const entries: Record<string, Entry> = {
   'booking.rooms': { en: 'Rooms', sw: 'Vyumba' },
   'booking.room1': { en: '1 room', sw: 'Chumba 1' },
   'booking.bestRate': { en: 'Best rate guaranteed', sw: 'Bei bora imehakikishiwa' },
-  'booking.freeCancelShort': { en: 'Free cancellation up to 48 hours', sw: 'Kughairi bila malipo hadi saa 48' },
+  'booking.freeCancelShort': { en: 'Free cancellation up to 24 hours', sw: 'Kughairi bila malipo hadi saa 24' },
 
   'home.hero.eyebrow': { en: '{town}, {county} · Since 2026', sw: '{town}, {county} · Tangu 2026' },
   'home.hero.title': { en: 'A warm welcome in the heart of {town}.', sw: 'Karibu sana katikati ya {town}.' },
@@ -183,8 +183,8 @@ const entries: Record<string, Entry> = {
   },
   'home.why.cancel.title': { en: 'Free cancellation', sw: 'Kughairi bila malipo' },
   'home.why.cancel.text': {
-    en: 'Plans change. Cancel up to 48 hours before arrival with no hidden fees.',
-    sw: 'Mipango hubadilika. Ghairi hadi saa 48 kabla ya kuwasili bila ada za siri.',
+    en: 'Plans change. Cancel up to 24 hours before arrival with no hidden fees.',
+    sw: 'Mipango hubadilika. Ghairi hadi saa 24 kabla ya kuwasili bila ada za siri.',
   },
   'home.why.pay.title': { en: 'Pay with M-Pesa or card', sw: 'Lipa kwa M-Pesa au kadi' },
   'home.why.pay.text': {
@@ -373,7 +373,7 @@ const entries: Record<string, Entry> = {
   'rooms.gallery': { en: 'View gallery', sw: 'Tazama picha' },
   'rooms.galleryLabel': { en: 'Room photo gallery', sw: 'Picha za chumba' },
   'rooms.photoLabel': { en: 'Show photo {index}', sw: 'Onyesha picha {index}' },
-  'rooms.freeCancel': { en: 'Free cancellation up to 48 hours before arrival', sw: 'Kughairi bila malipo hadi saa 48 kabla ya kuwasili' },
+  'rooms.freeCancel': { en: 'Free cancellation up to 24 hours before arrival', sw: 'Kughairi bila malipo hadi saa 24 kabla ya kuwasili' },
   'rooms.help.title': { en: 'Not sure which room fits?', sw: 'Hujui chumba kinachofaa?' },
   'rooms.help.text': {
     en: 'Tell us how long you are staying and what you need to get done. We will recommend the right room.',
@@ -406,8 +406,8 @@ const entries: Record<string, Entry> = {
   'booking.eyebrow': { en: 'Book direct', sw: 'Weka nafasi moja kwa moja' },
   'booking.title': { en: 'Your stay, step by step.', sw: 'Kukaa kwako, hatua kwa hatua.' },
   'booking.text': {
-    en: 'Best rate guaranteed. Free cancellation up to 48 hours before arrival. Pay by M-Pesa, card or bank transfer.',
-    sw: 'Bei bora imehakikishiwa. Kughairi bila malipo hadi saa 48 kabla ya kuwasili. Lipa kwa M-Pesa, kadi au uhamisho wa benki.',
+    en: 'Best rate guaranteed. Free cancellation up to 24 hours before arrival. Pay by M-Pesa, card or bank transfer.',
+    sw: 'Bei bora imehakikishiwa. Kughairi bila malipo hadi saa 24 kabla ya kuwasili. Lipa kwa M-Pesa, kadi au uhamisho wa benki.',
   },
   'step.dates': { en: 'Dates', sw: 'Tarehe' },
   'step.room': { en: 'Room', sw: 'Chumba' },
@@ -473,10 +473,6 @@ const entries: Record<string, Entry> = {
   'payment.mpesaHint': { en: 'You will receive an STK push from {name}. Approve it with your PIN.', sw: 'Utapokea ombi la malipo kutoka {name}. Lidhibitishe kwa PIN yako.' },
   'payment.card': { en: 'Card', sw: 'Kadi' },
   'payment.cardText': { en: 'Visa, Mastercard and American Express are accepted.', sw: 'Visa, Mastercard na American Express zinakubaliwa.' },
-  'payment.cardNumber': { en: 'Card number', sw: 'Namba ya kadi' },
-  'payment.cardName': { en: 'Name on card', sw: 'Jina kwenye kadi' },
-  'payment.cardExpiry': { en: 'Expiry date', sw: 'Tarehe ya mwisho' },
-  'payment.cardCvv': { en: 'CVV', sw: 'CVV' },
   'payment.bank': { en: 'Bank transfer', sw: 'Uhamisho wa benki' },
   'payment.bankLabel': { en: 'Bank', sw: 'Benki' },
   'payment.bankIntro': { en: 'Transfer to the account below. Your room is held while we wait for funds.', sw: 'Hamisha kwenye akaunti iliyo hapa chini. Chumba chako kimehifadhiwa tunaposubiri pesa.' },
@@ -505,6 +501,9 @@ const entries: Record<string, Entry> = {
   'payment.statusPending': { en: 'Payment pending', sw: 'Malipo yanasubiri' },
   'payment.statusSucceeded': { en: 'Payment received', sw: 'Malipo yamepokelewa' },
   'payment.statusFailed': { en: 'Payment failed', sw: 'Malipo hayakufanikiwa' },
+  'payment.statusExpired': { en: 'Payment expired', sw: 'Malipo yameisha muda' },
+  'payment.statusPartiallyRefunded': { en: 'Partially refunded', sw: 'Yamerejeshwa kwa sehemu' },
+  'payment.statusUnknown': { en: 'Payment status unavailable', sw: 'Hali ya malipo haijulikani' },
   'payment.bookingHeld': { en: 'Your room is held. Complete payment to confirm the booking.', sw: 'Chumba chako kimehifadhiwa. Kamilisha malipo ili kuthibitisha nafasi.' },
   'payment.sandbox': { en: 'Sandbox only', sw: 'Sandbox tu' },
   'payment.sandboxText': { en: 'Complete this payment without the gateway to test the booking flow.', sw: 'Kamilisha malipo haya bila lango la malipo ili kujaribu mtiririko wa nafasi.' },
@@ -516,6 +515,150 @@ const entries: Record<string, Entry> = {
   'payment.holdExpiredText': { en: 'The room has been released and this page has stopped checking. Start a new booking or call the front desk and we will help you.', sw: 'Chumba kimeachiliwa na ukurasa huu umeacha kuangalia. Anza kuweka nafasi mpya au piga simu mapokezi ili tukusaidie.' },
   'payment.contactDesk': { en: 'Call the front desk', sw: 'Piga simu mapokezi' },
   'payment.secure': { en: 'Secure booking · No hidden fees', sw: 'Nafasi salama · Hakuna ada za siri' },
+
+  'payment.statusRefunded': { en: 'Refunded', sw: 'Imerudishwa' },
+  'payment.statusReview': { en: 'Review required', sw: 'Inahitaji ukaguzi' },
+  'payment.statusCancelled': { en: 'Cancelled', sw: 'Imeghairiwa' },
+
+  'meta.paymentReturn.title': { en: 'Payment status — {name}', sw: 'Hali ya malipo — {name}' },
+  'meta.paymentReturn.description': {
+    en: 'Check the status of your card payment securely.',
+    sw: 'Angalia hali ya malipo yako ya kadi kwa usalama.',
+  },
+  'meta.paymentCancel.title': { en: 'Payment stopped — {name}', sw: 'Malipo yamesimama — {name}' },
+  'meta.paymentCancel.description': {
+    en: 'Review the status of a card payment you stopped at checkout.',
+    sw: 'Kagua hali ya malipo ya kadi uliyosimamisha wakati wa kulipa.',
+  },
+
+  'payment.check.eyebrow': { en: 'Card payment', sw: 'Malipo ya kadi' },
+  'payment.check.returnTitle': { en: 'Your payment is being checked', sw: 'Malipo yako yanaangaliwa' },
+  'payment.check.returnText': {
+    en: 'We will ask the payment provider for the latest status. You can also enter your booking details to check it yourself.',
+    sw: 'Tutauliza mtoa huduma wa malipo kuhusu hali ya hivi punde. Unaweza pia kuingiza taarifa za nafasi yako ili kuangalia mwenyewe.',
+  },
+  'payment.check.cancelTitle': { en: 'You left the payment page', sw: 'Umeondoka kwenye ukurasa wa malipo' },
+  'payment.check.cancelText': {
+    en: 'If you stopped the payment, no money has been taken. Check below to see what the provider recorded.',
+    sw: 'Ukisimamisha malipo, hakuna pesa zilizochukuliwa. Angalia hapa chini ili kuona kilichorekodiwa na mtoa huduma.',
+  },
+  'payment.check.formTitle': { en: 'Check this payment', sw: 'Angalia malipo haya' },
+  'payment.check.formText': {
+    en: 'Enter the reference from your booking and the email address or phone number you used. We use these only to find your payment.',
+    sw: 'Weka kumbukumbu ya nafasi yako na barua pepe au namba ya simu uliyotumia. Tunazitumia tu kutafuta malipo yako.',
+  },
+  'payment.check.submit': { en: 'Check status', sw: 'Angalia hali' },
+  'payment.check.checking': { en: 'Checking…', sw: 'Inaangalia…' },
+  'payment.check.contactHint': {
+    en: 'Use the details from your booking. We never ask for card numbers here.',
+    sw: 'Tumia taarifa ulizotumia kuweka nafasi. Hatuulizi namba za kadi hapa.',
+  },
+  'payment.check.statusLabel': { en: 'Payment status', sw: 'Hali ya malipo' },
+  'payment.check.amountLabel': { en: 'Amount', sw: 'Kiasi' },
+  'payment.check.attempts': {
+    en: 'Checked {count} of {total} times.',
+    sw: 'Imeangaliwa mara {count} kati ya {total}.',
+  },
+  'payment.check.pollLimit': {
+    en: 'Automatic checks have stopped. Select “Check status” to try again.',
+    sw: 'Ukaguzi wa moja kwa moja umeacha. Chagua “Angalia hali” ili kujaribu tena.',
+  },
+  'payment.check.retry': { en: 'Check again', sw: 'Angalia tena' },
+  'payment.check.changeDetails': { en: 'Use different details', sw: 'Tumia taarifa nyingine' },
+  'payment.check.helpTitle': { en: 'Need help?', sw: 'Unahitaji msaada?' },
+  'payment.check.helpText': {
+    en: 'Call the front desk and we will check the payment with you.',
+    sw: 'Piga simu mapokezi nasi tutaangalia malipo pamoja nawe.',
+  },
+  'payment.check.backHome': { en: 'Back to home', sw: 'Rudi nyumbani' },
+  'payment.check.live.checking': {
+    en: 'Checking your payment status.',
+    sw: 'Tunaangalia hali ya malipo yako.',
+  },
+  'payment.check.live.updated': { en: 'Payment status: {status}.', sw: 'Hali ya malipo: {status}.' },
+  'payment.check.live.stopped': {
+    en: 'Automatic status checks have stopped.',
+    sw: 'Ukaguzi wa hali ya moja kwa moja umeacha.',
+  },
+  'payment.check.error.notFound': {
+    en: "We couldn't find a payment with those details.",
+    sw: 'Hatukuweza kupata malipo yenye taarifa hizo.',
+  },
+  'payment.check.error.validation': {
+    en: 'Check the reference and contact details, then try again.',
+    sw: 'Angalia kumbukumbu na taarifa za mawasiliano, kisha jaribu tena.',
+  },
+  'payment.check.error.rateLimited': {
+    en: 'Too many checks. Please wait a moment and try again.',
+    sw: 'Umeangalia mara nyingi. Tafadhali subia kidogo na ujaribu tena.',
+  },
+  'payment.check.error.generic': {
+    en: "We couldn't check this payment right now. Please try again.",
+    sw: 'Hatukuweza kuangalia malipo haya kwa sasa. Tafadhali jaribu tena.',
+  },
+  'payment.check.state.pending.title': {
+    en: 'Still waiting for confirmation',
+    sw: 'Bado tunasubiri uthibitisho',
+  },
+  'payment.check.state.pending.text': {
+    en: 'The payment provider has not confirmed this payment yet. This page will keep checking for a short while.',
+    sw: 'Mtoa huduma wa malipo bado hakuidhinisha malipo haya. Ukurasa huu utaendelea kuangalia kwa muda mfupi.',
+  },
+  'payment.check.state.succeeded.title': { en: 'Payment received', sw: 'Malipo yamepokelewa' },
+  'payment.check.state.succeeded.text': {
+    en: 'We have received this payment. We will email your confirmation after our team reviews it.',
+    sw: 'Tumepokea malipo haya. Tutatuma uthibitisho wako kwa barua pepe baada ya timu yetu kuyakagua.',
+  },
+  'payment.check.state.failed.title': { en: 'Payment not completed', sw: 'Malipo hayajakamilika' },
+  'payment.check.state.failed.text': {
+    en: 'This payment was not completed. No money has been taken for it.',
+    sw: 'Malipo haya hayajakamilika. Hakuna pesa zilizochukuliwa kwa ajili yake.',
+  },
+  'payment.check.state.cancelled.title': { en: 'Payment cancelled', sw: 'Malipo yameghairiwa' },
+  'payment.check.state.cancelled.text': {
+    en: 'This payment was cancelled at checkout. No money has been taken for it.',
+    sw: 'Malipo haya yalighairiwa wakati wa kulipa. Hakuna pesa zilizochukuliwa kwa ajili yake.',
+  },
+  'payment.check.state.expired.title': { en: 'Payment window closed', sw: 'Muda wa malipo umekwisha' },
+  'payment.check.state.expired.text': {
+    en: 'This payment can no longer be completed. Start a new booking or call the front desk.',
+    sw: 'Malipo haya hayawezi kukamilishwa tena. Anza nafasi mpya au piga simu mapokezi.',
+  },
+  'payment.check.state.refunded.title': { en: 'Payment returned', sw: 'Malipo yamerejeshwa' },
+  'payment.check.state.refunded.text': {
+    en: 'This payment has been returned. Contact the front desk if you think this is a mistake.',
+    sw: 'Malipo haya yamerejeshwa. Wasiliana na mapokezi ikiwa unadhani kuna makosa.',
+  },
+  'payment.check.state.partially_refunded.title': {
+    en: 'Part of the payment returned',
+    sw: 'Sehemu ya malipo imerejeshwa',
+  },
+  'payment.check.state.partially_refunded.text': {
+    en: 'Part of this payment has been returned. Call the front desk for the exact amount.',
+    sw: 'Sehemu ya malipo haya imerejeshwa. Piga simu mapokezi kwa kiasi halisi.',
+  },
+  'payment.check.state.review.title': { en: 'Payment needs review', sw: 'Malipo yanahitaji ukaguzi' },
+  'payment.check.state.review.text': {
+    en: 'We are checking this payment. Our team has been notified and will email you when it is sorted out.',
+    sw: 'Tunaangalia malipo haya. Timu yetu imejulishwa na itakutumia barua pepe yatakapomalizika.',
+  },
+  'payment.check.state.unknown.title': {
+    en: "We couldn't find this payment",
+    sw: 'Hatukuweza kupata malipo haya',
+  },
+  'payment.check.state.unknown.text': {
+    en: 'Check the details you entered, or contact the front desk with your booking reference.',
+    sw: 'Angalia taarifa ulizoingiza, au wasiliana na mapokezi ukiwa na kumbukumbu ya nafasi yako.',
+  },
+  'payment.check.state.error.title': {
+    en: "We couldn't check right now",
+    sw: 'Hatukuweza kuangalia kwa sasa',
+  },
+  'payment.check.state.error.text': {
+    en: 'The check did not finish. Wait a moment, then try again or call the front desk.',
+    sw: 'Ukaguzi haukukamilika. Subia kidogo, kisha jaribu tena au piga simu mapokezi.',
+  },
+
   'summary.title': { en: 'Your stay', sw: 'Kukaa kwako' },
   'summary.room': { en: 'Room', sw: 'Chumba' },
   'summary.meal': { en: 'Meal plan', sw: 'Mpango wa chakula' },
@@ -527,9 +670,13 @@ const entries: Record<string, Entry> = {
   'summary.included': { en: 'Included', sw: 'Imejumuishwa' },
   'summary.total': { en: 'Total', sw: 'Jumla' },
   'summary.deposit': { en: 'Payable today', sw: 'Inayolipwa leo' },
-  'summary.freeCancel': { en: 'Free cancellation until 48 hours before check-in', sw: 'Kughairi bila malipo hadi saa 48 kabla ya kuingia' },
+  'summary.freeCancel': { en: 'Free cancellation until 24 hours before check-in', sw: 'Kughairi bila malipo hadi saa 24 kabla ya kuingia' },
   'summary.freeCancelHours': { en: 'Free cancellation until {hours} hours before check-in', sw: 'Kughairi bila malipo hadi saa {hours} kabla ya kuingia' },
-  'summary.help': { en: 'Need help? Call the front desk on +254 20 765 4321.', sw: 'Unahitaji msaada? Piga mapokezi kwa +254 20 765 4321.' },
+  'summary.cancellationTerms': {
+    en: 'Within 24 hours with notice: 50% refund. No-show: no refund.',
+    sw: 'Ndani ya saa 24 ukiwajulisha: 50% hurejeshwa. Usipofika: hakuna kurejeshewa.',
+  },
+  'summary.help': { en: 'Need help? Call the front desk on 0724724298.', sw: 'Unahitaji msaada? Piga mapokezi kwa 0724724298.' },
   'summary.details': { en: 'Price details', sw: 'Maelezo ya bei' },
   'summary.hide': { en: 'Hide details', sw: 'Ficha maelezo' },
   'booking.step5.title': { en: 'You are booked.', sw: 'Umeweka nafasi.' },
@@ -541,7 +688,7 @@ const entries: Record<string, Entry> = {
   'confirmation.addCalendar': { en: 'Add to calendar', sw: 'Ongeza kwenye kalenda' },
   'confirmation.backHome': { en: 'Back to home', sw: 'Rudi nyumbani' },
   'confirmation.whatsapp': { en: 'Message the front desk', sw: 'Tuma ujumbe kwa mapokezi' },
-  'confirmation.change': { en: 'Need to change something? Call us on +254 20 765 4321.', sw: 'Unahitaji kubadilisha kitu? Tupigie +254 20 765 4321.' },
+  'confirmation.change': { en: 'Need to change something? Call us on 0724724298.', sw: 'Unahitaji kubadilisha kitu? Tupigie 0724724298.' },
   'confirmation.paid': { en: 'Payment received', sw: 'Malipo yamepokelewa' },
   'confirmation.awaitingPayment': { en: 'Payment pending', sw: 'Malipo yanasubiri' },
   'confirmation.confirmedText': { en: 'Your stay is confirmed. A confirmation email is on its way.', sw: 'Kukaa kwako kumethibitishwa. Barua pepe ya uthibitisho inakuja.' },
@@ -588,8 +735,8 @@ const entries: Record<string, Entry> = {
     sw: 'Kughairi bila malipo hadi {date}.',
   },
   'manage.cancelDeadlinePassed': {
-    en: 'The free cancellation deadline was {date}. Contact the front desk to make changes.',
-    sw: 'Muda wa kughairi bila malipo uliisha {date}. Wasiliana na mapokezi kufanya mabadiliko.',
+    en: 'The free cancellation deadline was {date}. Contact the front desk: with communication, a 50% refund of the total amount paid applies.',
+    sw: 'Muda wa kughairi bila malipo uliisha {date}. Wasiliana na mapokezi: ukijulisha, 50% ya jumla ya kiasi ulicholipwa hurejeshwa.',
   },
   'manage.cancel': { en: 'Cancel this booking', sw: 'Ghairi nafasi hii' },
   'manage.cancelConfirmTitle': { en: 'Cancel this booking?', sw: 'Ghairi nafasi hii?' },
@@ -757,8 +904,8 @@ const entries: Record<string, Entry> = {
   },
   'dining.successTitle': { en: 'Your table request is in.', sw: 'Ombi lako la meza limepokelewa.' },
   'dining.successText': {
-    en: 'We will send an SMS confirmation shortly. If you are running late, call us on +254 20 765 4321.',
-    sw: 'Tutatuma uthibitisho wa SMS hivi karibuni. Ukichelewa, tupigie +254 20 765 4321.',
+    en: 'We will send an SMS confirmation shortly. If you are running late, call us on 0724724298.',
+    sw: 'Tutatuma uthibitisho wa SMS hivi karibuni. Ukichelewa, tupigie 0724724298.',
   },
   'dining.reference': { en: 'Reference', sw: 'Kumbukumbu' },
   'dining.another': { en: 'Book another table', sw: 'Weka meza nyingine' },
@@ -886,7 +1033,7 @@ const entries: Record<string, Entry> = {
   'availability.limited': { en: 'Few slots', sw: 'Nafasi chache' },
   'availability.full': { en: 'Full', sw: 'Imejaa' },
   'availability.checking': { en: 'Checking…', sw: 'Inaangalia…' },
-  'conference.help': { en: 'Prefer to talk it through? Call +254 20 765 4321.', sw: 'Unapendelea kuzungumza? Piga +254 20 765 4321.' },
+  'conference.help': { en: 'Prefer to talk it through? Call 0724724298.', sw: 'Unapendelea kuzungumza? Piga 0724724298.' },
   'conference.availabilityError': {
     en: 'We could not load live availability. You can still send a request and the events team will confirm.',
     sw: 'Hatukuweza kupakia nafasi za sasa. Bado unaweza kutuma ombi na timu ya hafla itathibitisha.',
@@ -1112,6 +1259,8 @@ const entries: Record<string, Entry> = {
   'dash.payment.failed': { en: 'Payment failed', sw: 'Malipo yameshindikana' },
   'dash.payment.cancelled': { en: 'Payment cancelled', sw: 'Malipo yameghairiwa' },
   'dash.payment.refunded': { en: 'Refunded', sw: 'Yamerejeshwa' },
+  'dash.payment.expired': { en: 'Payment expired', sw: 'Malipo yameisha muda' },
+  'dash.payment.partially_refunded': { en: 'Partially refunded', sw: 'Yamerejeshwa kwa sehemu' },
   'dash.undo.confirmed': { en: 'Marked as confirmed.', sw: 'Imewekwa kama imethibitishwa.' },
   'dash.undo.declined': { en: 'Marked as declined.', sw: 'Imewekwa kama imekataliwa.' },
   'dash.undo.button': { en: 'Undo', sw: 'Tengua' },
@@ -1268,8 +1417,8 @@ const entries: Record<string, Entry> = {
   'journal.green.title': { en: 'A lighter footprint, slowly', sw: 'Nyayo nyepesi, polepole' },
   'journal.green.excerpt': { en: 'The small changes we have made this year — and the ones still to come.', sw: 'Mabadiliko madogo tuliyofanya mwaka huu — na yajayo.' },
   'article.longStay.body': {
-    en: 'Settle into a working rhythm. Stay four nights and the fourth is on us when you book direct — the same room, the same desk, the same team at the front desk.\n\nThe offer includes fibre Wi-Fi, daily housekeeping and free cancellation up to 48 hours before arrival. Breakfast can be added for KES 1,200 per person, per night.\n\nUse the code LONGSTAY when you book, or just choose four nights on the booking page and the rate adjusts automatically.',
-    sw: 'Jipange kwa mzunguko wa kazi. Kaa usiku nne na wa nne ni zawadi yetu ukiweka nafasi moja kwa moja — chumba kilekile, dawati lilelile, timu ileile ya mapokezi.\n\nOfa inajumuisha Wi-Fi ya fibre, usafi wa kila siku na kughairi bila malipo hadi saa 48 kabla ya kuwasili. Kifungua kinywa kinaweza kuongezwa kwa KES 1,200 kwa mtu, kwa usiku.\n\nTumia msimbo LONGSTAY unapoweka nafasi, au chagua usiku nne kwenye ukurasa wa kuweka nafasi na bei itabadilika yenyewe.',
+    en: 'Settle into a working rhythm. Stay four nights and the fourth is on us when you book direct — the same room, the same desk, the same team at the front desk.\n\nThe offer includes fibre Wi-Fi, daily housekeeping and free cancellation up to 24 hours before arrival. Breakfast can be added for KES 1,200 per person, per night.\n\nUse the code LONGSTAY when you book, or just choose four nights on the booking page and the rate adjusts automatically.',
+    sw: 'Jipange kwa mzunguko wa kazi. Kaa usiku nne na wa nne ni zawadi yetu ukiweka nafasi moja kwa moja — chumba kilekile, dawati lilelile, timu ileile ya mapokezi.\n\nOfa inajumuisha Wi-Fi ya fibre, usafi wa kila siku na kughairi bila malipo hadi saa 24 kabla ya kuwasili. Kifungua kinywa kinaweza kuongezwa kwa KES 1,200 kwa mtu, kwa usiku.\n\nTumia msimbo LONGSTAY unapoweka nafasi, au chagua usiku nne kwenye ukurasa wa kuweka nafasi na bei itabadilika yenyewe.',
   },
   'article.ngo.body': {
     en: 'Field teams need a reliable base: secure parking, a generator that keeps the WiFi on, and a front desk that answers at 5am.\n\nNGO staff receive 15% off our Superior Rooms all year. Show your NGO ID at check-in. We can issue a single invoice for a group and hold rooms with a purchase order.\n\nFor teams of five or more, ask about our meeting-room bundle with {hallName} and working lunch.',
@@ -1349,8 +1498,8 @@ const entries: Record<string, Entry> = {
   },
   'meta.booking.title': { en: 'Book Direct — {name}, {town}', sw: 'Weka Nafasi Moja kwa Moja — {name}, {town}' },
   'meta.booking.description': {
-    en: 'Book direct with {name} in {town}. Best rate guaranteed, free cancellation up to 48 hours and M-Pesa, card or bank payment.',
-    sw: 'Weka nafasi moja kwa moja na {name} huko {town}. Bei bora imehakikishiwa, kughairi bure hadi saa 48 na malipo ya M-Pesa, kadi au benki.',
+    en: 'Book direct with {name} in {town}. Best rate guaranteed, free cancellation up to 24 hours and M-Pesa, card or bank payment.',
+    sw: 'Weka nafasi moja kwa moja na {name} huko {town}. Bei bora imehakikishiwa, kughairi bure hadi saa 24 na malipo ya M-Pesa, kadi au benki.',
   },
   'meta.manage.title': { en: 'Manage your booking — {name}', sw: 'Simamia nafasi yako — {name}' },
   'meta.manage.description': {

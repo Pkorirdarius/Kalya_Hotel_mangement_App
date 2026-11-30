@@ -12,6 +12,8 @@ import type {
   Booking,
   BookingCreate,
   BookingCreateResponse,
+  CardPaymentStatus,
+  CardVerificationRequest,
   ConferenceAvailability,
   ConferenceEnquiryCreate,
   ConferenceEnquiryCreateResponse,
@@ -192,6 +194,21 @@ export const initiateGymPayment = (reference: string, body: PaymentInitiate) =>
 
 export const getPayment = (reference: string) =>
   apiRequest<Payment>(`/payments/${encodeURIComponent(reference)}/`);
+
+/**
+ * Guest-side verification for hosted-card return/cancel pages.
+ *
+ * Both the request and the guest-safe response come from the generated schema.
+ * The same server handler is mounted at `/return/`, `/status/` and `/cancel/`.
+ */
+export const checkCardPaymentStatus = (
+  publicId: string,
+  body: CardVerificationRequest,
+) =>
+  apiRequest<CardPaymentStatus>(
+    `/payments/card/${encodeURIComponent(publicId)}/return/`,
+    { method: 'POST', body },
+  );
 
 export const completeSandboxPayment = (reference: string, success = true) =>
   apiRequest<Payment>(`/payments/${encodeURIComponent(reference)}/sandbox-complete/`, {

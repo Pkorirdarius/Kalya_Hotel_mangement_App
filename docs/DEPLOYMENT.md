@@ -16,9 +16,12 @@ host or the same reverse proxy.
 
 ## 1. Prerequisites
 
-- Python 3.12+ (the repo's `.venv` is created at the repository root).
+- Python **3.14** (pinned by `.python-version`, CI and `ops/backend.Dockerfile`).
 - Node.js 20+ and npm.
-- Postgres 15+.
+- Postgres **16** (`docker-compose.postgres.yml` starts a local matching instance).
+- GitHub branch protection requiring the CI job named **Backend (Postgres)** for
+  `main` and `feat/**`; it runs the full suite on Postgres 16 and rejects skips,
+  so the concurrency and `transition()` race tests cannot be bypassed.
 - A public HTTPS domain for the API (for M-Pesa callbacks) and for the site.
 - A reverse proxy (nginx/Caddy) that terminates TLS.
 
@@ -78,11 +81,42 @@ MPESA_PASSKEY=...
 MPESA_CALLBACK_URL=https://api.example.com/api/v1/payments/webhooks/mpesa/
 MPESA_CALLBACK_SECRET=<random shared secret>
 MPESA_ALLOWED_IPS=<Safaricom production IPs, comma separated>
+MPESA_QUERY_STALE_MINUTES=2
+MPESA_QUERY_MAX_ATTEMPTS=3
 ```
 
+`manage.py setup_schedules` registers the STK Query fallback every 2 minutes;
+after that many attempts a still-pending payment is left for staff review. If
+paybill/C2B is enabled, register these Daraja URLs and set the matching flags:
+
+```dotenv
+MPESA_C2B_ENABLED=true
+MPESA_C2B_VALIDATION_URL=https://api.example.com/api/v1/payments/webhooks/mpesa/c2b/validation/
+MPESA_C2B_CONFIRMATION_URL=https://api.example.com/api/v1/payments/webhooks/mpesa/c2b/confirmation/
+```
+
+`MPESA_C2B_VALIDATION_URL` and `MPESA_C2B_CONFIRMATION_URL` document the URLs to
+register with Safaricom; verify them in the Daraja portal before enabling C2B.
+Keep `MPESA_C2B_ENABLED=false` until those URLs are registered.
+
 If cards are enabled, set `CARD_GATEWAY` to the real provider (not `stub`) and
-provide `CARD_CONSUMER_KEY`, `CARD_CONSUMER_SECRET` and `CARD_CALLBACK_SECRET`.
-The site never collects or stores card numbers; the gateway handles card entry.
+provide `CARD_BASE_URL`, `CARD_CONSUMER_KEY`, `CARD_CONSUMER_SECRET`,
+`CARD_CALLBACK_SECRET`, `CARD_CALLBACK_URL`, `CARD_RETURN_URL`,
+`CARD_CANCEL_URL` and the registered `CARD_IPN_ID`. The production guard refuses
+to start while cards are enabled with `CARD_GATEWAY=stub`.
+
+Register the exact signed IPN URL before enabling `PAYMENTS_CARD_ENABLED=true`:
+
+```bash
+python manage.py register_card_ipn
+python manage.py setup_schedules
+```
+
+The command prints the `CARD_IPN_ID` to store in the environment; it never prints
+credentials. `setup_schedules` installs the fallback job that re-queries stuck
+card payments. The IPN is only a trigger: settlement requires a server-side
+transaction-status check. Card numbers, CVV and expiry dates are entered on the
+gateway's hosted page and never reach this application.
 
 ### Email and SMS
 

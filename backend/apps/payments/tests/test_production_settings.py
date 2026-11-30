@@ -13,8 +13,14 @@ def _valid(**overrides):
         "mpesa_simulate": False,
         "card_gateway": "stub",
         "card_callback_secret": "",
+        "payments_card_enabled": False,
         "mpesa_callback_secret": "callback-secret",
         "mpesa_allowed_ips": (),
+        "card_base_url": "https://gateway.example",
+        "card_consumer_key": "key",
+        "card_consumer_secret": "secret",
+        "card_ipn_id": "ipn-id",
+        "card_refunds_via_api": False,
     }
     values.update(overrides)
     return values
@@ -23,7 +29,11 @@ def _valid(**overrides):
 def test_valid_production_payment_settings_pass():
     enforce_production_payment_settings(**_valid())
     enforce_production_payment_settings(
-        **_valid(card_gateway="pesapal", card_callback_secret="card-secret")
+        **_valid(
+            card_gateway="pesapal",
+            card_callback_secret="card-secret",
+            payments_card_enabled=True,
+        )
     )
     enforce_production_payment_settings(
         **_valid(mpesa_callback_secret="", mpesa_allowed_ips=("196.201.214.200",))
@@ -38,11 +48,23 @@ def test_valid_production_payment_settings_pass():
         {"mpesa_simulate": True},
         {"card_gateway": "pesapal", "card_callback_secret": ""},
         {"card_gateway": "PESAPAL", "card_callback_secret": "   "},
+        {"card_gateway": "stub", "payments_card_enabled": True},
+        {"card_gateway": "pesapal", "card_ipn_id": "", "payments_card_enabled": True},
+        {"card_gateway": "stub", "card_refunds_via_api": True},
     ],
 )
 def test_unsafe_production_payment_settings_refuse_to_start(overrides):
     with pytest.raises(ImproperlyConfigured):
         enforce_production_payment_settings(**_valid(**overrides))
+
+
+def test_card_enabled_with_stub_gateway_refuses_to_start():
+    with pytest.raises(ImproperlyConfigured) as excinfo:
+        enforce_production_payment_settings(
+            **_valid(card_gateway="stub", payments_card_enabled=True)
+        )
+    assert "Card payments are enabled" in str(excinfo.value)
+    assert "CARD_GATEWAY is 'stub'" in str(excinfo.value)
 
 
 def test_mpesa_callbacks_need_a_secret_or_an_ip_allowlist():

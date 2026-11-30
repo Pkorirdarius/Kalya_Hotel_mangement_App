@@ -7,6 +7,7 @@ import {
   isPaymentFailed,
   isPaymentPending,
   isPaymentSucceeded,
+  paymentStatusLabelKey,
   quoteKeyFor,
   secondsRemaining,
 } from './bookingFlow';
@@ -35,20 +36,46 @@ describe('bookingFlow helpers', () => {
     expect(isPaymentPending('initiated')).toBe(true);
     expect(isPaymentPending('pending')).toBe(true);
     expect(isPaymentPending('succeeded')).toBe(false);
+    expect(isPaymentPending('expired')).toBe(false);
     expect(isPaymentPending(undefined)).toBe(false);
   });
 
   it('classifies successful payment statuses', () => {
     expect(isPaymentSucceeded('succeeded')).toBe(true);
+    expect(isPaymentSucceeded('partially_refunded')).toBe(true);
+    expect(isPaymentSucceeded('refunded')).toBe(false);
     expect(isPaymentSucceeded('pending')).toBe(false);
     expect(isPaymentSucceeded(undefined)).toBe(false);
   });
 
-  it('classifies failed and cancelled payment statuses', () => {
+  it('classifies failed, cancelled and expired payment statuses', () => {
     expect(isPaymentFailed('failed')).toBe(true);
     expect(isPaymentFailed('cancelled')).toBe(true);
+    expect(isPaymentFailed('expired')).toBe(true);
+    expect(isPaymentFailed('partially_refunded')).toBe(false);
     expect(isPaymentFailed('refunded')).toBe(false);
     expect(isPaymentFailed('succeeded')).toBe(false);
+  });
+
+  it('treats an unknown payment status as neither paid nor terminal', () => {
+    const unknown = 'new_status_from_provider' as never;
+    expect(isPaymentPending(unknown)).toBe(false);
+    expect(isPaymentSucceeded(unknown)).toBe(false);
+    expect(isPaymentFailed(unknown)).toBe(false);
+  });
+
+  it('maps every payment status to a safe translation key', () => {
+    expect(paymentStatusLabelKey('succeeded')).toBe('payment.statusSucceeded');
+    expect(paymentStatusLabelKey('partially_refunded')).toBe(
+      'payment.statusPartiallyRefunded',
+    );
+    expect(paymentStatusLabelKey('expired')).toBe('payment.statusExpired');
+    expect(paymentStatusLabelKey('failed')).toBe('payment.statusFailed');
+    expect(paymentStatusLabelKey('pending')).toBe('payment.statusPending');
+    expect(paymentStatusLabelKey('new_status_from_provider')).toBe(
+      'payment.statusUnknown',
+    );
+    expect(paymentStatusLabelKey(undefined)).toBe('payment.statusUnknown');
   });
 
   it('calculates the seconds left in a payment hold', () => {

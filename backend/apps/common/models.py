@@ -65,7 +65,7 @@ class HotelSetting(TimeStampedModel):
     timezone = models.CharField(max_length=64, default="Africa/Nairobi")
 
     # Booking policy. Values are editable in admin and shown to guests.
-    cancellation_cutoff_hours = models.PositiveSmallIntegerField(default=48)
+    cancellation_cutoff_hours = models.PositiveSmallIntegerField(default=24)
     hold_ttl_minutes = models.PositiveSmallIntegerField(default=15)
     bank_transfer_hold_hours = models.PositiveSmallIntegerField(default=24)
     max_nights_per_booking = models.PositiveSmallIntegerField(default=30)

@@ -2,8 +2,13 @@ from django.urls import path
 
 from .views import (
     BookingPaymentInitiateView,
+    CardIpnSecretView,
+    CardIpnView,
+    CardPaymentStatusView,
     CardWebhookView,
     GymPaymentInitiateView,
+    MpesaC2BConfirmationView,
+    MpesaC2BValidationView,
     MpesaWebhookView,
     PaymentDetailView,
     PaymentMethodsView,
@@ -29,5 +34,36 @@ urlpatterns = [
         name="payment-sandbox-complete",
     ),
     path("webhooks/mpesa/", MpesaWebhookView.as_view(), name="mpesa-webhook"),
+    path(
+        "webhooks/mpesa/c2b/validation/",
+        MpesaC2BValidationView.as_view(),
+        name="mpesa-c2b-validation",
+    ),
+    path(
+        "webhooks/mpesa/c2b/confirmation/",
+        MpesaC2BConfirmationView.as_view(),
+        name="mpesa-c2b-confirmation",
+    ),
     path("webhooks/card/", CardWebhookView.as_view(), name="card-webhook"),
+    path("webhooks/card/ipn/", CardIpnView.as_view(), name="card-ipn"),
+    path(
+        "webhooks/card/ipn/<str:secret>/",
+        CardIpnSecretView.as_view(),
+        name="card-ipn-secret",
+    ),
+    path(
+        "card/<uuid:public_id>/status/",
+        CardPaymentStatusView.as_view(),
+        name="card-payment-status",
+    ),
+    path(
+        "card/<uuid:public_id>/return/",
+        CardPaymentStatusView.as_view(),
+        name="card-payment-return",
+    ),
+    path(
+        "card/<uuid:public_id>/cancel/",
+        CardPaymentStatusView.as_view(),
+        name="card-payment-cancel",
+    ),
 ]

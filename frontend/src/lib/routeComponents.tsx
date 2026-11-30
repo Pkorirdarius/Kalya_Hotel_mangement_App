@@ -48,4 +48,10 @@ export const ROUTE_COMPONENTS: Record<RouteComponentId, RouteComponent> = {
       default: m.ContentConfirmationPage,
     })),
   ),
+  'payment-return': lazy(() =>
+    import('../pages/PaymentStatusPage').then((m) => ({ default: m.PaymentReturnPage })),
+  ),
+  'payment-cancel': lazy(() =>
+    import('../pages/PaymentStatusPage').then((m) => ({ default: m.PaymentCancelPage })),
+  ),
 };

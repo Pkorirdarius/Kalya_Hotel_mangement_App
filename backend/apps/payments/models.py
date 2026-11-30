@@ -1,6 +1,8 @@
+import uuid
 from decimal import Decimal
 
 from django.db import models
+from django.db.models import Q
 
 from apps.common.models import TimeStampedModel
 
@@ -21,9 +23,14 @@ class Payment(TimeStampedModel):
         SUCCEEDED = "succeeded", "Succeeded"
         FAILED = "failed", "Failed"
         CANCELLED = "cancelled", "Cancelled"
+        EXPIRED = "expired", "Expired"
         REFUNDED = "refunded", "Refunded"
+        PARTIALLY_REFUNDED = "partially_refunded", "Partially refunded"
 
     reference = models.CharField(max_length=24, unique=True, db_index=True)
+    # Unguessable public reference for new integrations. The short `reference`
+    # stays for existing guest links and bank instructions.
+    public_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     purpose = models.CharField(max_length=24, choices=Purpose.choices)
     booking = models.ForeignKey(
         "bookings.Booking",
@@ -64,6 +71,10 @@ class Payment(TimeStampedModel):
     review_reason = models.CharField(max_length=255, blank=True)
     paid_at = models.DateTimeField(null=True, blank=True)
     refunded_at = models.DateTimeField(null=True, blank=True)
+    # STK Query fallback bookkeeping. Operational fields only: they never
+    # influence the amount or the authoritative provider status.
+    query_attempts = models.PositiveIntegerField(default=0)
+    last_queried_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ("-created_at",)
@@ -71,13 +82,118 @@ class Payment(TimeStampedModel):
             models.Index(fields=["booking", "status"]),
             models.Index(fields=["provider", "provider_reference"]),
         ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=("provider", "provider_reference"),
+                condition=~Q(provider_reference=""),
+                name="unique_payment_provider_reference",
+            )
+        ]
 
     def __str__(self) -> str:
         return f"{self.reference} · {self.get_provider_display()} · {self.status}"
 
     @property
     def is_successful(self) -> bool:
-        return self.status == self.Status.SUCCEEDED
+        return self.status in (
+            self.Status.SUCCEEDED,
+            self.Status.PARTIALLY_REFUNDED,
+        )
+
+
+class Refund(TimeStampedModel):
+    """A server-calculated return of money to a guest.
+
+    Refunds never mutate `Payment.amount`; the payment keeps the original
+    settled amount and the refund history explains how much was returned.
+    """
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        SUCCEEDED = "succeeded", "Succeeded"
+        FAILED = "failed", "Failed"
+
+    public_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    reference = models.CharField(max_length=24, unique=True, db_index=True)
+    payment = models.ForeignKey(
+        Payment, on_delete=models.PROTECT, related_name="refunds"
+    )
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    currency = models.CharField(max_length=3, default="KES")
+    reason = models.CharField(max_length=255)
+    status = models.CharField(
+        max_length=20, choices=Status.choices, default=Status.PENDING, db_index=True
+    )
+    provider_reference = models.CharField(max_length=120, blank=True)
+    idempotency_key = models.CharField(
+        max_length=80, unique=True, null=True, blank=True
+    )
+    initiated_by = models.ForeignKey(
+        "accounts.User",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="refunds_initiated",
+    )
+    failure_message = models.CharField(max_length=255, blank=True)
+    raw_response = models.JSONField(default=dict, blank=True)
+
+    class Meta:
+        ordering = ("-created_at",)
+
+    def __str__(self) -> str:
+        return f"{self.reference} · {self.amount} {self.currency} · {self.status}"
+
+
+class PaymentEvent(models.Model):
+    """Append-only financial audit log.
+
+    Every payment transition, refund, manual confirmation, price override and
+    security-relevant callback is written here. Records are immutable by design:
+    corrections are new events, never edits or deletions of earlier ones.
+    """
+
+    class EventType(models.TextChoices):
+        INITIATED = "initiated", "Payment initiated"
+        STATUS_TRANSITION = "status_transition", "Status transition"
+        REFUND = "refund", "Refund"
+        MANUAL_CONFIRMATION = "manual_confirmation", "Manual confirmation"
+        PRICE_OVERRIDE = "price_override", "Price override"
+        WEBHOOK = "webhook", "Webhook"
+        SECURITY_EVENT = "security_event", "Security event"
+
+    payment = models.ForeignKey(
+        Payment,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="events",
+    )
+    event_type = models.CharField(max_length=32, choices=EventType.choices, db_index=True)
+    from_status = models.CharField(max_length=24, blank=True)
+    to_status = models.CharField(max_length=24, blank=True)
+    reason = models.CharField(max_length=255, blank=True)
+    actor = models.ForeignKey(
+        "accounts.User",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="payment_events",
+    )
+    metadata = models.JSONField(default=dict, blank=True)
+    request_id = models.CharField(max_length=64, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("created_at", "id")
+        indexes = [
+            models.Index(fields=["payment", "event_type"]),
+            models.Index(fields=["event_type", "created_at"]),
+        ]
+
+    def __str__(self) -> str:
+        target = self.payment.reference if self.payment_id else "unlinked"
+        return f"{self.event_type} · {target} · {self.created_at:%Y-%m-%d %H:%M}"
 
 
 class PaymentWebhookEvent(models.Model):

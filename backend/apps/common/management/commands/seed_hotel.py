@@ -313,25 +313,26 @@ POLICY_PAGES = [
         "title_sw": "Sera ya kughairi",
         "version": "2026-11-draft",
         "body_en": (
-            "This is a draft cancellation policy pending review by the hotel and "
-            "its legal adviser.\n\n"
-            "The free cancellation deadline shown when you book is the deadline "
-            "that applies to your stay. Cancel before it to avoid a cancellation "
-            "charge. After that time, the hotel may charge the amount shown at "
-            "booking.\n\n"
-            "Any refund is handled under the terms shown when you booked. Contact "
-            "the front desk if you need to change dates instead of cancelling."
+            "Cancel more than 24 hours before check-in: free cancellation and a "
+            "full refund of the amount paid.\n\n"
+            "Cancel within 24 hours before check-in and tell the front desk: 50% "
+            "of the total amount paid is refunded.\n\n"
+            "No-show: if you do not arrive, there is no refund. This also applies "
+            "when you have told us that you will not arrive.\n\n"
+            "Refunds are handled by the front desk using the payment method from "
+            "your booking. Contact us if you need to change dates instead of "
+            "cancelling."
         ),
         "body_sw": (
-            "Sera hii ya kughairi ni rasimu inayosubiri kupitiwa na hoteli na "
-            "mshauri wake wa sheria.\n\n"
-            "Muda wa mwisho wa kughairi bila malipo unaoonyeshwa unapoweka nafasi "
-            "ndio unaotumika kwa kukaa kwako. Ghairi kabla ya muda huo ili "
-            "kuepuka ada ya kughairi. Baada ya muda huo, hoteli inaweza kutoza "
-            "kiasi kilichoonyeshwa wakati wa kuweka nafasi.\n\n"
-            "Kurejesha malipo kunafuata masharti yaliyoonyeshwa ulipoweka nafasi. "
-            "Wasiliana na mapokezi ikiwa unataka kubadilisha tarehe badala ya "
-            "kughairi."
+            "Ghairi zaidi ya saa 24 kabla ya kuingia: kughairi bila malipo na "
+            "kurejeshewa kiasi chote ulicholipa.\n\n"
+            "Ghairi ndani ya saa 24 kabla ya kuingia na uwajulishe mapokezi: 50% "
+            "ya jumla ya kiasi ulicholipwa hurejeshwa.\n\n"
+            "Usipofika (no-show): hakuna kurejeshewa pesa. Hii inatumika hata "
+            "ukiwa umetujulisha kuwa hutafika.\n\n"
+            "Mapokezi hushughulikia kurejesha pesa kwa njia ya malipo uliyotumia "
+            "ulipoweka nafasi. Wasiliana nasi ikiwa unataka kubadilisha tarehe "
+            "badala ya kughairi."
         ),
     },
 ]
@@ -394,6 +395,9 @@ class Command(BaseCommand):
         settings_obj.phone_href = settings.HOTEL["PHONE_HREF"]
         settings_obj.email = settings.HOTEL["EMAIL"]
         settings_obj.whatsapp = settings.HOTEL["PHONE"]
+        settings_obj.cancellation_cutoff_hours = settings.HOTEL[
+            "CANCELLATION_CUTOFF_HOURS"
+        ]
         settings_obj.map_query = (
             f"{settings.HOTEL['NAME']}, {settings.HOTEL['TOWN']}, "
             f"{settings.HOTEL['COUNTRY']}"

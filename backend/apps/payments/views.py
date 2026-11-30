@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hmac
+import json
 
 from django.conf import settings
 from django.utils.decorators import method_decorator
@@ -23,10 +24,21 @@ from apps.common.anti_spam import (
     record_blocked_submission,
     too_fast_response,
 )
+from apps.common.utils import normalise_kenyan_phone
 from apps.facilities.models import GymDayPass
+from apps.payments.card import process_card_ipn, verify_card_payment
 from apps.payments.models import Payment
+from apps.payments.mpesa import (
+    ACCEPTED,
+    REJECTED,
+    process_c2b_confirmation,
+    process_c2b_validation,
+)
 from apps.payments.providers.card import BankTransferProvider
+from apps.payments.providers.registry import ProviderDisabled, get_configured_provider
 from apps.payments.serializers import (
+    CardPaymentStatusSerializer,
+    CardVerificationRequestSerializer,
     PaymentInitiateResponseSerializer,
     PaymentInitiateSerializer,
     PaymentMethodsResponseSerializer,
@@ -41,9 +53,9 @@ from apps.payments.services import (
     complete_payment,
     initiate_booking_payment,
     initiate_gym_payment,
-    process_card_callback,
     process_mpesa_callback,
 )
+from apps.payments.transitions import record_security_event
 
 
 def _booking_or_404(reference: str) -> Booking:
@@ -70,6 +82,71 @@ def _simulation_enabled() -> bool:
     return bool(
         settings.PAYMENTS_SANDBOX and settings.PAYMENT_SIMULATION_ALLOWED
     )
+
+
+def _callback_authorised(request, *, secret: str, allowed_ips=()) -> None:
+    """Reject unsigned M-Pesa/card callbacks before any payment state changes."""
+
+    if secret:
+        supplied = request.headers.get("X-Callback-Secret") or request.query_params.get(
+            "secret", ""
+        )
+        if not hmac.compare_digest(str(supplied), str(secret)):
+            raise PermissionDenied("Invalid callback secret.")
+    if allowed_ips and request.META.get("REMOTE_ADDR", "") not in allowed_ips:
+        raise PermissionDenied("Callback source is not allowed.")
+
+
+def _card_status_payload(payment: Payment) -> dict:
+    """Guest-safe status fields; no internal ids, rooms or inventory counts."""
+
+    return {
+        "public_id": str(payment.public_id),
+        "status": payment.status,
+        "status_display": payment.get_status_display(),
+        "provider": payment.provider,
+        "amount": int(payment.amount),
+        "currency": payment.currency,
+        "requires_review": payment.requires_review,
+    }
+
+
+def _card_access_allowed(request, payment: Payment, data: dict) -> bool:
+    """Require staff roles or a booking reference plus verified contact."""
+
+    user = request.user
+    if (
+        getattr(user, "is_authenticated", False)
+        and user.is_active
+        and (
+            user.is_superuser
+            or user.capabilities["manage_bookings"]
+            or user.capabilities["view_guest_data"]
+        )
+    ):
+        return True
+
+    reference = str(data.get("reference", "")).strip().upper()
+    email = str(data.get("email", "")).strip()
+    phone = str(data.get("phone", "")).strip()
+    if not reference:
+        return False
+    if payment.booking_id:
+        booking = Booking.objects.filter(reference__iexact=reference).first()
+        return bool(
+            booking
+            and booking.pk == payment.booking_id
+            and verify_contact(booking, email=email, phone=phone)
+        )
+    if payment.gym_pass_id:
+        gym_pass = GymDayPass.objects.filter(reference__iexact=reference).first()
+        if not gym_pass or gym_pass.pk != payment.gym_pass_id or not phone:
+            return False
+        try:
+            return gym_pass.phone == normalise_kenyan_phone(phone)
+        except ValueError:
+            return False
+    return False
 
 
 @extend_schema(tags=["payments"])
@@ -200,18 +277,11 @@ class MpesaWebhookView(APIView):
         parameters=[OpenApiParameter("secret", str, required=False)],
     )
     def post(self, request):
-        secret = settings.MPESA_CALLBACK_SECRET
-        if secret:
-            supplied = request.headers.get("X-Callback-Secret") or request.query_params.get(
-                "secret", ""
-            )
-            if not hmac.compare_digest(str(supplied), str(secret)):
-                raise PermissionDenied("Invalid callback secret.")
-        allowed_ips = settings.MPESA_ALLOWED_IPS
-        if allowed_ips:
-            client_ip = request.META.get("REMOTE_ADDR", "")
-            if client_ip not in allowed_ips:
-                raise PermissionDenied("Callback source is not allowed.")
+        _callback_authorised(
+            request,
+            secret=settings.MPESA_CALLBACK_SECRET,
+            allowed_ips=settings.MPESA_ALLOWED_IPS,
+        )
         try:
             process_mpesa_callback(request.data, signature_valid=True)
         except InvalidCallback as exc:
@@ -220,36 +290,206 @@ class MpesaWebhookView(APIView):
 
 
 @method_decorator(csrf_exempt, name="dispatch")
-class CardWebhookView(APIView):
-    """Gateway-neutral card callback placeholder.
-
-    A real adapter (Pesapal/Flutterwave/DPO) validates its signature in the same
-    place this shared-secret check runs and then calls the same idempotent
-    service. Card details are never accepted by this endpoint.
-    """
+class MpesaC2BValidationView(APIView):
+    """Daraja C2B validation URL: accept only traceable, expected money."""
 
     authentication_classes = []
     permission_classes = [AllowAny]
 
     @extend_schema(
-        request=None,
-        responses=WebhookAckSerializer,
-        parameters=[OpenApiParameter("secret", str, required=False)],
+        tags=["webhooks"], request=None, responses=WebhookAckSerializer
     )
     def post(self, request):
-        secret = settings.CARD_CALLBACK_SECRET
-        if secret:
-            supplied = request.headers.get("X-Callback-Secret") or request.query_params.get(
-                "secret", ""
+        _callback_authorised(
+            request,
+            secret=settings.MPESA_CALLBACK_SECRET,
+            allowed_ips=settings.MPESA_ALLOWED_IPS,
+        )
+        try:
+            result = process_c2b_validation(request.data, signature_valid=True)
+        except InvalidCallback as exc:
+            record_security_event(
+                kind="invalid_c2b_payload", detail=str(exc)
             )
-            if not hmac.compare_digest(str(supplied), str(secret)):
-                raise PermissionDenied("Invalid callback secret.")
-        event = process_card_callback(request.data, signature_valid=True)
+            result = REJECTED
+        return Response(result)
+
+
+@method_decorator(csrf_exempt, name="dispatch")
+class MpesaC2BConfirmationView(APIView):
+    """Daraja C2B confirmation URL: apply money only after validation."""
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    @extend_schema(
+        tags=["webhooks"], request=None, responses=WebhookAckSerializer
+    )
+    def post(self, request):
+        _callback_authorised(
+            request,
+            secret=settings.MPESA_CALLBACK_SECRET,
+            allowed_ips=settings.MPESA_ALLOWED_IPS,
+        )
+        try:
+            result = process_c2b_confirmation(request.data, signature_valid=True)
+        except InvalidCallback as exc:
+            # Safaricom retries unacknowledged confirmations; acknowledge a
+            # malformed body but leave no payment state changed and log it.
+            record_security_event(
+                kind="invalid_c2b_payload", detail=str(exc)
+            )
+            result = ACCEPTED
+        return Response(result)
+
+
+@method_decorator(csrf_exempt, name="dispatch")
+class CardWebhookView(APIView):
+    """Retired unsigned callback path.
+
+    The hosted gateway now posts to the signed IPN endpoint. Keep this route so
+    old integrations receive a harmless acknowledgement while the abuse is
+    recorded; it can never settle a payment.
+    """
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    throttle_scope = "webhook"
+
+    @extend_schema(request=None, responses=WebhookAckSerializer)
+    def post(self, request):
+        record_security_event(
+            kind="legacy_card_webhook",
+            detail="An unsigned card callback was sent to the retired endpoint.",
+        )
+        return Response({"status": "accepted"})
+
+
+@method_decorator(csrf_exempt, name="dispatch")
+class CardIpnView(APIView):
+    """Signed hosted-checkout IPN.
+
+    Authentication is a secret path segment/header plus an HMAC over the exact
+    request body. Responses stay generic; details go to the append-only event
+    log. The body is only a trigger: settlement always re-queries the gateway.
+    """
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    throttle_scope = "webhook"
+
+    @extend_schema(
+        tags=["webhooks"],
+        request=None,
+        responses=WebhookAckSerializer,
+        parameters=[
+            OpenApiParameter("secret", str, required=False),
+            OpenApiParameter("X-Callback-Secret", str, required=False),
+        ],
+    )
+    def post(self, request, secret: str = ""):
+        expected = settings.CARD_CALLBACK_SECRET
+        supplied = (
+            secret
+            or request.headers.get("X-Callback-Secret")
+            or request.query_params.get("secret", "")
+        )
+        secret_valid = bool(
+            expected and supplied and hmac.compare_digest(str(supplied), str(expected))
+        )
+        payload = {}
+        try:
+            payload = json.loads(request.body or b"{}")
+        except (ValueError, UnicodeDecodeError):
+            payload = {}
+        signature_valid = False
+        if secret_valid:
+            try:
+                provider = get_configured_provider(Payment.Provider.CARD)
+            except ProviderDisabled:
+                provider = None
+            if provider is not None:
+                signature_valid = provider.verify_signature(
+                    payload=payload if isinstance(payload, dict) else {},
+                    headers=request.headers,
+                    secret=expected,
+                    body=request.body,
+                )
+        if not signature_valid:
+            record_security_event(
+                kind="invalid_card_ipn_signature",
+                detail="A card IPN failed secret or HMAC verification.",
+            )
+            return Response({"status": "accepted"})
+
+        try:
+            process_card_ipn(payload, signature_valid=True)
+        except InvalidCallback:
+            record_security_event(
+                kind="invalid_card_ipn_payload",
+                detail="A signed card IPN did not contain a usable event id.",
+            )
+        return Response({"status": "accepted"})
+
+
+@method_decorator(csrf_exempt, name="dispatch")
+class CardIpnSecretView(CardIpnView):
+    """Same signed IPN handler, with a distinct schema operation id."""
+
+    @extend_schema(
+        tags=["webhooks"],
+        operation_id="v1_payments_webhooks_card_ipn_secret_create",
+        request=None,
+        responses=WebhookAckSerializer,
+        parameters=[
+            OpenApiParameter("secret", str, required=True),
+            OpenApiParameter(
+                "X-Callback-Secret", str, OpenApiParameter.HEADER, required=False
+            ),
+        ],
+    )
+    def post(self, request, secret: str = ""):
+        return super().post(request, secret)
+
+
+@extend_schema(tags=["payments"])
+class CardPaymentStatusView(APIView):
+    """Return/cancel/status handler using the unguessable public UUID.
+
+    It re-runs the same server-side verification as the IPN, but the page never
+    marks a payment paid itself. Guest access needs a booking reference plus the
+    email/phone already used for the booking, or an authorised staff role.
+    """
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    throttle_scope = "payment"
+
+    @extend_schema(
+        request=CardVerificationRequestSerializer,
+        responses=CardPaymentStatusSerializer,
+    )
+    def post(self, request, public_id):
+        reason = blocked_reason(request.data)
+        if reason in (HONEYPOT, BAD_TIMESTAMP):
+            record_blocked_submission("payment", reason)
+            return not_found_response("We could not find that payment.")
+        if reason == TOO_FAST:
+            record_blocked_submission("payment", reason)
+            return too_fast_response()
+
+        serializer = CardVerificationRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        payment = Payment.objects.filter(
+            public_id=public_id, provider=Payment.Provider.CARD
+        ).first()
+        if payment is None or not _card_access_allowed(request, payment, serializer.validated_data):
+            raise NotFound("We could not find that payment.")
+
+        verify_card_payment(payment, source="return")
+        payment.refresh_from_db()
         return Response(
-            {
-                "status": "accepted" if event.processed else "ignored",
-                "detail": event.error,
-            }
+            CardPaymentStatusSerializer(_card_status_payload(payment)).data
         )
 
 

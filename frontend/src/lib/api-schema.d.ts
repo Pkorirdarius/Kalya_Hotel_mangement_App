@@ -518,6 +518,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/payments/card/{public_id}/cancel/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Return/cancel/status handler using the unguessable public UUID.
+         *
+         *     It re-runs the same server-side verification as the IPN, but the page never
+         *     marks a payment paid itself. Guest access needs a booking reference plus the
+         *     email/phone already used for the booking, or an authorised staff role.
+         */
+        post: operations["v1_payments_card_cancel_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/card/{public_id}/return/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Return/cancel/status handler using the unguessable public UUID.
+         *
+         *     It re-runs the same server-side verification as the IPN, but the page never
+         *     marks a payment paid itself. Guest access needs a booking reference plus the
+         *     email/phone already used for the booking, or an authorised staff role.
+         */
+        post: operations["v1_payments_card_return_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/card/{public_id}/status/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Return/cancel/status handler using the unguessable public UUID.
+         *
+         *     It re-runs the same server-side verification as the IPN, but the page never
+         *     marks a payment paid itself. Guest access needs a booking reference plus the
+         *     email/phone already used for the booking, or an authorised staff role.
+         */
+        post: operations["v1_payments_card_status_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/payments/gym/day-passes/{reference}/": {
         parameters: {
             query?: never;
@@ -560,13 +629,53 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * @description Gateway-neutral card callback placeholder.
+         * @description Retired unsigned callback path.
          *
-         *     A real adapter (Pesapal/Flutterwave/DPO) validates its signature in the same
-         *     place this shared-secret check runs and then calls the same idempotent
-         *     service. Card details are never accepted by this endpoint.
+         *     The hosted gateway now posts to the signed IPN endpoint. Keep this route so
+         *     old integrations receive a harmless acknowledgement while the abuse is
+         *     recorded; it can never settle a payment.
          */
         post: operations["v1_payments_webhooks_card_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/webhooks/card/ipn/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Signed hosted-checkout IPN.
+         *
+         *     Authentication is a secret path segment/header plus an HMAC over the exact
+         *     request body. Responses stay generic; details go to the append-only event
+         *     log. The body is only a trigger: settlement always re-queries the gateway.
+         */
+        post: operations["v1_payments_webhooks_card_ipn_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/webhooks/card/ipn/{secret}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Same signed IPN handler, with a distinct schema operation id. */
+        post: operations["v1_payments_webhooks_card_ipn_secret_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -583,6 +692,40 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["v1_payments_webhooks_mpesa_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/webhooks/mpesa/c2b/confirmation/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Daraja C2B confirmation URL: apply money only after validation. */
+        post: operations["v1_payments_webhooks_mpesa_c2b_confirmation_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/webhooks/mpesa/c2b/validation/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Daraja C2B validation URL: accept only traceable, expected money. */
+        post: operations["v1_payments_webhooks_mpesa_c2b_validation_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1660,6 +1803,27 @@ export interface components {
         };
         CancelBookingRequest: {
             reason?: string;
+        };
+        /** @description Minimal guest-safe view for hosted-checkout return/cancel pages. */
+        CardPaymentStatus: {
+            /** Format: uuid */
+            public_id: string;
+            status: string;
+            status_display: string;
+            provider: string;
+            /** Format: double */
+            readonly amount: number;
+            currency: string;
+            requires_review: boolean;
+            readonly message: string;
+        };
+        /** @description Contact details used only to prove the guest owns the payment. */
+        CardVerificationRequestRequest: {
+            reference?: string;
+            email?: string;
+            phone?: string;
+            website?: string;
+            form_started_at?: number;
         };
         ConferenceAvailability: {
             /** Format: date */
@@ -2889,7 +3053,8 @@ export interface components {
             readonly amount: number;
             currency?: string;
             phone?: string;
-            provider_reference?: string;
+            /** @default  */
+            provider_reference: string;
             checkout_request_id?: string;
             failure_code?: string;
             failure_message?: string;
@@ -2964,10 +3129,12 @@ export interface components {
          *     * `succeeded` - Succeeded
          *     * `failed` - Failed
          *     * `cancelled` - Cancelled
+         *     * `expired` - Expired
          *     * `refunded` - Refunded
+         *     * `partially_refunded` - Partially refunded
          * @enum {string}
          */
-        PaymentStatusEnum: "initiated" | "pending" | "succeeded" | "failed" | "cancelled" | "refunded";
+        PaymentStatusEnum: "initiated" | "pending" | "succeeded" | "failed" | "cancelled" | "expired" | "refunded" | "partially_refunded";
         PaymentSummary: {
             reference: string;
             provider: string;
@@ -4484,6 +4651,87 @@ export interface operations {
             };
         };
     };
+    v1_payments_card_cancel_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                public_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CardVerificationRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CardVerificationRequestRequest"];
+                "multipart/form-data": components["schemas"]["CardVerificationRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardPaymentStatus"];
+                };
+            };
+        };
+    };
+    v1_payments_card_return_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                public_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CardVerificationRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CardVerificationRequestRequest"];
+                "multipart/form-data": components["schemas"]["CardVerificationRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardPaymentStatus"];
+                };
+            };
+        };
+    };
+    v1_payments_card_status_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                public_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CardVerificationRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CardVerificationRequestRequest"];
+                "multipart/form-data": components["schemas"]["CardVerificationRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardPaymentStatus"];
+                };
+            };
+        };
+    };
     v1_payments_gym_day_passes_create: {
         parameters: {
             query?: never;
@@ -4532,11 +4780,56 @@ export interface operations {
     };
     v1_payments_webhooks_card_create: {
         parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookAck"];
+                };
+            };
+        };
+    };
+    v1_payments_webhooks_card_ipn_create: {
+        parameters: {
             query?: {
+                "X-Callback-Secret"?: string;
                 secret?: string;
             };
             header?: never;
             path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookAck"];
+                };
+            };
+        };
+    };
+    v1_payments_webhooks_card_ipn_secret_create: {
+        parameters: {
+            query: {
+                secret: string;
+            };
+            header?: {
+                "X-Callback-Secret"?: string;
+            };
+            path: {
+                secret: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -4568,6 +4861,44 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    v1_payments_webhooks_mpesa_c2b_confirmation_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookAck"];
+                };
+            };
+        };
+    };
+    v1_payments_webhooks_mpesa_c2b_validation_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookAck"];
+                };
             };
         };
     };

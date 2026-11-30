@@ -762,6 +762,120 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaymentInitiateResponse'
           description: ''
+  /api/v1/payments/card/{public_id}/cancel/:
+    post:
+      operationId: v1_payments_card_cancel_create
+      description: |-
+        Return/cancel/status handler using the unguessable public UUID.
+
+        It re-runs the same server-side verification as the IPN, but the page never
+        marks a payment paid itself. Guest access needs a booking reference plus the
+        email/phone already used for the booking, or an authorised staff role.
+      parameters:
+      - in: path
+        name: public_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - payments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CardVerificationRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CardVerificationRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CardVerificationRequestRequest'
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CardPaymentStatus'
+          description: ''
+  /api/v1/payments/card/{public_id}/return/:
+    post:
+      operationId: v1_payments_card_return_create
+      description: |-
+        Return/cancel/status handler using the unguessable public UUID.
+
+        It re-runs the same server-side verification as the IPN, but the page never
+        marks a payment paid itself. Guest access needs a booking reference plus the
+        email/phone already used for the booking, or an authorised staff role.
+      parameters:
+      - in: path
+        name: public_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - payments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CardVerificationRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CardVerificationRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CardVerificationRequestRequest'
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CardPaymentStatus'
+          description: ''
+  /api/v1/payments/card/{public_id}/status/:
+    post:
+      operationId: v1_payments_card_status_create
+      description: |-
+        Return/cancel/status handler using the unguessable public UUID.
+
+        It re-runs the same server-side verification as the IPN, but the page never
+        marks a payment paid itself. Guest access needs a booking reference plus the
+        email/phone already used for the booking, or an authorised staff role.
+      parameters:
+      - in: path
+        name: public_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - payments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CardVerificationRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CardVerificationRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CardVerificationRequestRequest'
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CardPaymentStatus'
+          description: ''
   /api/v1/payments/gym/day-passes/{reference}/:
     post:
       operationId: v1_payments_gym_day_passes_create
@@ -812,18 +926,72 @@ paths:
     post:
       operationId: v1_payments_webhooks_card_create
       description: |-
-        Gateway-neutral card callback placeholder.
+        Retired unsigned callback path.
 
-        A real adapter (Pesapal/Flutterwave/DPO) validates its signature in the same
-        place this shared-secret check runs and then calls the same idempotent
-        service. Card details are never accepted by this endpoint.
+        The hosted gateway now posts to the signed IPN endpoint. Keep this route so
+        old integrations receive a harmless acknowledgement while the abuse is
+        recorded; it can never settle a payment.
+      tags:
+      - v1
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookAck'
+          description: ''
+  /api/v1/payments/webhooks/card/ipn/:
+    post:
+      operationId: v1_payments_webhooks_card_ipn_create
+      description: |-
+        Signed hosted-checkout IPN.
+
+        Authentication is a secret path segment/header plus an HMAC over the exact
+        request body. Responses stay generic; details go to the append-only event
+        log. The body is only a trigger: settlement always re-queries the gateway.
       parameters:
+      - in: query
+        name: X-Callback-Secret
+        schema:
+          type: string
       - in: query
         name: secret
         schema:
           type: string
       tags:
-      - v1
+      - webhooks
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookAck'
+          description: ''
+  /api/v1/payments/webhooks/card/ipn/{secret}/:
+    post:
+      operationId: v1_payments_webhooks_card_ipn_secret_create
+      description: Same signed IPN handler, with a distinct schema operation id.
+      parameters:
+      - in: header
+        name: X-Callback-Secret
+        schema:
+          type: string
+      - in: path
+        name: secret
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: secret
+        schema:
+          type: string
+        required: true
+      tags:
+      - webhooks
       security:
       - {}
       responses:
@@ -848,6 +1016,36 @@ paths:
       responses:
         '200':
           description: No response body
+  /api/v1/payments/webhooks/mpesa/c2b/confirmation/:
+    post:
+      operationId: v1_payments_webhooks_mpesa_c2b_confirmation_create
+      description: 'Daraja C2B confirmation URL: apply money only after validation.'
+      tags:
+      - webhooks
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookAck'
+          description: ''
+  /api/v1/payments/webhooks/mpesa/c2b/validation/:
+    post:
+      operationId: v1_payments_webhooks_mpesa_c2b_validation_create
+      description: 'Daraja C2B validation URL: accept only traceable, expected money.'
+      tags:
+      - webhooks
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookAck'
+          description: ''
   /api/v1/rooms/:
     get:
       operationId: v1_rooms_list
@@ -4379,6 +4577,63 @@ components:
         reason:
           type: string
           maxLength: 255
+    CardPaymentStatus:
+      type: object
+      description: Minimal guest-safe view for hosted-checkout return/cancel pages.
+      properties:
+        public_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+        status_display:
+          type: string
+        provider:
+          type: string
+        amount:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          readOnly: true
+        currency:
+          type: string
+        requires_review:
+          type: boolean
+        message:
+          type: string
+          readOnly: true
+      required:
+      - amount
+      - currency
+      - message
+      - provider
+      - public_id
+      - requires_review
+      - status
+      - status_display
+    CardVerificationRequestRequest:
+      type: object
+      description: Contact details used only to prove the guest owns the payment.
+      properties:
+        reference:
+          type: string
+          maxLength: 24
+        email:
+          oneOf:
+          - type: string
+            format: email
+          - type: string
+            maxLength: 0
+        phone:
+          type: string
+          maxLength: 32
+        website:
+          type: string
+        form_started_at:
+          type: integer
     ConferenceAvailability:
       type: object
       properties:
@@ -7234,6 +7489,7 @@ components:
           maxLength: 32
         provider_reference:
           type: string
+          default: ''
           maxLength: 120
         checkout_request_id:
           type: string
@@ -7425,7 +7681,9 @@ components:
       - succeeded
       - failed
       - cancelled
+      - expired
       - refunded
+      - partially_refunded
       type: string
       description: |-
         * `initiated` - Initiated
@@ -7433,7 +7691,9 @@ components:
         * `succeeded` - Succeeded
         * `failed` - Failed
         * `cancelled` - Cancelled
+        * `expired` - Expired
         * `refunded` - Refunded
+        * `partially_refunded` - Partially refunded
     PaymentSummary:
       type: object
       properties:

@@ -4,7 +4,7 @@ import { HoneypotField } from '../components/HoneypotField';
 import { usePageMeta } from '../components/Page';
 import { useToast } from '../components/ToastProvider';
 import { useI18n } from '../i18n-context';
-import { whatsappHref } from '../config/hotel';
+import { HOTEL, whatsappHref } from '../config/hotel';
 import type { TableBooking } from '../lib/api/types';
 import { useFormGuard } from '../lib/forms/useFormGuard';
 import { errorMessage, fieldErrors } from '../lib/query/errors';
@@ -340,7 +340,7 @@ export function DiningPage() {
                     <span className="material-symbols-outlined text-[17px] text-gold-deep" aria-hidden="true">
                       call
                     </span>
-                    +254 20 765 4321 · {active.ext}
+                    {HOTEL.contact.phoneDisplay} · {active.ext}
                   </p>
                 </div>
               </div>
@@ -402,7 +402,7 @@ export function DiningPage() {
                     <span className="material-symbols-outlined text-[17px] text-gold-deep" aria-hidden="true">
                       call
                     </span>
-                    <span>+254 20 765 4321 · ext. 3</span>
+                    <span>{HOTEL.contact.phoneDisplay} · ext. 3</span>
                   </p>
                 </div>
                 <p className="mt-4 text-[11px] leading-relaxed text-muted">{t('dining.coffeeNote')}</p>

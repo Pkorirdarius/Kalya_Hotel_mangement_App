@@ -6,7 +6,7 @@ import { usePageMeta } from '../components/Page';
 import { useToast } from '../components/ToastProvider';
 import { HOTEL, addressText, whatsappHref } from '../config/hotel';
 import { useI18n } from '../i18n-context';
-import type { Booking, Payment, Quote } from '../lib/api/types';
+import type { Booking, Payment, PaymentInitiateResponse, Quote } from '../lib/api/types';
 import { useFormGuard } from '../lib/forms/useFormGuard';
 import { errorMessage, fieldErrors } from '../lib/query/errors';
 import {
@@ -33,6 +33,7 @@ import {
   isPaymentFailed,
   isPaymentPending,
   isPaymentSucceeded,
+  paymentStatusLabelKey,
   quoteKeyFor,
   secondsRemaining,
 } from './bookingFlow';
@@ -127,6 +128,25 @@ const DOT_BASE = 'flex h-10 w-10 items-center justify-center rounded-full border
 const DOT_ACTIVE = 'border-forest bg-forest text-white';
 const DOT_COMPLETE = 'border-gold bg-gold text-forest-dark';
 const DOT_UPCOMING = 'border-line bg-white text-muted';
+
+/**
+ * Only absolute http(s) URLs from the payment initiator may become a browser
+ * navigation. A missing or malformed URL leaves the guest on the booking page.
+ */
+function hostedCheckoutUrl(payment: Payment | null | undefined): string | null {
+  if (!payment?.redirect_url) return null;
+  try {
+    const url = new URL(payment.redirect_url);
+    if (url.protocol === 'https:' || url.protocol === 'http:') return url.href;
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function redirectToHostedCheckout(url: string): void {
+  window.location.assign(url);
+}
 
 function errorClass(hasError: boolean): string {
   return hasError ? '!border-red-400' : '';
@@ -314,7 +334,7 @@ export function BookingPage() {
   const taxTotal = activeQuote?.tax_total ?? 0;
   const taxIncluded = activeQuote?.tax_included ?? true;
   const total = activeQuote?.total ?? roomTotal + mealTotal;
-  const cutoffHours = activeQuote?.cancellation_cutoff_hours ?? 48;
+  const cutoffHours = activeQuote?.cancellation_cutoff_hours ?? 24;
   const reference = booking?.reference ?? '';
   const nightLabel = nights === 1 ? t('common.night') : t('common.nights');
   const money = (amount: number) => `KES ${formatMoney(amount)}`;
@@ -501,6 +521,15 @@ export function BookingPage() {
     return result;
   };
 
+  /** Card payments happen on the provider's hosted page, never in this form. */
+  const continueHostedCheckout = (result: PaymentInitiateResponse | null): boolean => {
+    if (!result || form.payment !== 'card') return false;
+    const url = hostedCheckoutUrl(result.payment);
+    if (!url) return false;
+    redirectToHostedCheckout(url);
+    return true;
+  };
+
   const applyServerErrors = (error: unknown) => {
     const next: Errors = {};
     for (const [key, messages] of Object.entries(fieldErrors(error))) {
@@ -556,13 +585,15 @@ export function BookingPage() {
         setBooking(target);
       }
 
+      let initiated: PaymentInitiateResponse | null = null;
       try {
-        await initiatePaymentFor(target);
+        initiated = await initiatePaymentFor(target);
       } catch (error) {
         setPayment(null);
         setPaymentMessage('');
         setFlowError(errorMessage(error));
       }
+      if (continueHostedCheckout(initiated)) return;
       goToStep(5);
     } catch (error) {
       applyServerErrors(error);
@@ -583,7 +614,8 @@ export function BookingPage() {
     setPaymentMessage('');
     paymentAttempt.current += 1;
     try {
-      await initiatePaymentFor(booking);
+      const initiated = await initiatePaymentFor(booking);
+      if (continueHostedCheckout(initiated)) return;
     } catch (error) {
       setFlowError(errorMessage(error));
     } finally {
@@ -648,11 +680,22 @@ export function BookingPage() {
     URL.revokeObjectURL(url);
   };
 
-  const paymentBadge = paymentSucceeded
-    ? { label: t('payment.statusSucceeded'), className: 'pill bg-white text-forest ring-1 ring-line' }
-    : paymentFailed
-      ? { label: t('payment.statusFailed'), className: 'pill bg-red-50 text-red-700 ring-1 ring-red-200' }
-      : { label: t('payment.statusPending'), className: 'pill bg-gold-soft text-gold-deep ring-1 ring-gold/30' };
+  const paymentBadge = (() => {
+    const label = t(paymentStatusLabelKey(paymentStatus));
+    if (paymentStatus === 'partially_refunded') {
+      return { label, className: 'pill bg-gold-soft text-gold-deep ring-1 ring-gold/30' };
+    }
+    if (paymentStatus === 'refunded' || paymentStatus === 'expired') {
+      return { label, className: 'pill bg-red-50 text-red-700 ring-1 ring-red-200' };
+    }
+    if (paymentSucceeded) {
+      return { label, className: 'pill bg-white text-forest ring-1 ring-line' };
+    }
+    if (paymentFailed) {
+      return { label, className: 'pill bg-red-50 text-red-700 ring-1 ring-red-200' };
+    }
+    return { label, className: 'pill bg-gold-soft text-gold-deep ring-1 ring-gold/30' };
+  })();
 
   const confirmedEmail = booking?.email ?? form.email.trim();
   const confirmedRoom = booking?.room_type_name ?? t(room.nameKey);
@@ -883,6 +926,9 @@ export function BookingPage() {
                       <p className="text-[13px] font-bold text-forest">{t('common.freeCancellation')}</p>
                       <p className="mt-1 text-[12px] leading-relaxed text-muted">
                         {t('summary.freeCancel')}
+                      </p>
+                      <p className="mt-1 text-[11px] leading-relaxed text-muted">
+                        {t('summary.cancellationTerms')}
                       </p>
                     </div>
                   </div>
@@ -1736,7 +1782,9 @@ export function BookingPage() {
                   <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                     event_available
                   </span>
-                  <span>{t('summary.freeCancelHours', { hours: cutoffHours })}</span>
+                  <span>
+                    {t('summary.freeCancelHours', { hours: cutoffHours })} {t('summary.cancellationTerms')}
+                  </span>
                 </div>
                 <p className="mt-4 text-[11px] leading-relaxed text-muted">{t('summary.help')}</p>
                 <span className="sr-only">{HOTEL.contact.email}</span>

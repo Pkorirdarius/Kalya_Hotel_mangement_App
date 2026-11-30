@@ -19,8 +19,14 @@ def enforce_production_payment_settings(
     mpesa_simulate: bool,
     card_gateway: str,
     card_callback_secret: str,
+    payments_card_enabled: bool = False,
     mpesa_callback_secret: str = "",
     mpesa_allowed_ips: Iterable[str] = (),
+    card_base_url: str = "",
+    card_consumer_key: str = "",
+    card_consumer_secret: str = "",
+    card_ipn_id: str = "",
+    card_refunds_via_api: bool = False,
 ) -> None:
     """Raise ``ImproperlyConfigured`` when production could simulate payments."""
 
@@ -43,6 +49,37 @@ def enforce_production_payment_settings(
         raise ImproperlyConfigured(
             "CARD_CALLBACK_SECRET is required when CARD_GATEWAY is not 'stub'. "
             "Without it the card callback endpoint cannot authenticate the gateway."
+        )
+
+    if payments_card_enabled and card_gateway.strip().lower() == "stub":
+        raise ImproperlyConfigured(
+            "Card payments are enabled but CARD_GATEWAY is 'stub'. Configure a "
+            "real hosted-checkout gateway (for example pesapal) or set "
+            "PAYMENTS_CARD_ENABLED=false before starting production."
+        )
+
+    gateway = card_gateway.strip().lower()
+    if payments_card_enabled and gateway != "stub":
+        missing = [
+            name
+            for name, value in (
+                ("CARD_BASE_URL", card_base_url),
+                ("CARD_CONSUMER_KEY", card_consumer_key),
+                ("CARD_CONSUMER_SECRET", card_consumer_secret),
+                ("CARD_IPN_ID", card_ipn_id),
+            )
+            if not str(value or "").strip()
+        ]
+        if missing:
+            raise ImproperlyConfigured(
+                "Card payments are enabled but the gateway is not configured: "
+                + ", ".join(missing)
+                + " must be supplied by the environment."
+            )
+    if card_refunds_via_api and gateway == "stub":
+        raise ImproperlyConfigured(
+            "CARD_REFUNDS_VIA_API requires a real CARD_GATEWAY; the stub cannot "
+            "move money. Leave the refund in the finance queue instead."
         )
 
     # Safaricom does not sign callbacks, so production needs at least one way to

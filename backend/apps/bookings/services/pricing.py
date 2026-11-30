@@ -35,7 +35,7 @@ class Quote:
     total: Decimal = Decimal("0.00")
     tax_included: bool = True
     tax_rate_percent: Decimal = Decimal("0.00")
-    cancellation_cutoff_hours: int = 48
+    cancellation_cutoff_hours: int = 24
     free_cancellation_until: datetime | None = None
 
     def as_dict(self) -> dict:
@@ -127,7 +127,7 @@ def calculate_quote(
     meal_plan: MealPlan,
     rate_plan_id: int | None = None,
     max_nights: int = 30,
-    cancellation_cutoff_hours: int = 48,
+    cancellation_cutoff_hours: int = 24,
     tax_included: bool = True,
     tax_rate_percent: Decimal = Decimal("16.00"),
 ) -> Quote:
