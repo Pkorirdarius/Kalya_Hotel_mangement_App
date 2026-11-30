@@ -18,7 +18,7 @@
     "check:brand": "python ../scripts/check_brand.py",
     "check:motion": "node scripts/check_motion.mjs",
     "check:performance": "node scripts/check_performance_budget.mjs",
-    "check": "npm run typecheck && npm run lint && npm test && npm run check:motion && npm run check:brand",
+    "check": "npm run typecheck && npm run lint && npm test -- --run --maxWorkers=2 && npm run check:motion && npm run check:brand",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test"
