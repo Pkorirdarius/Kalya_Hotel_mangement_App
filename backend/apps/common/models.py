@@ -1,3 +1,4 @@
+from datetime import time
 from decimal import Decimal
 
 from django.conf import settings
@@ -73,7 +74,23 @@ class HotelSetting(TimeStampedModel):
     frontdesk_escalate_minutes = models.PositiveSmallIntegerField(default=8)
     frontdesk_undo_seconds = models.PositiveSmallIntegerField(default=10)
 
+    checkin_time = models.TimeField(
+        default=time(14, 0),
+        help_text="Shown as the check-in time in emails and on the confirmation page.",
+    )
+    checkout_time = models.TimeField(
+        default=time(11, 0),
+        help_text="Shown as the check-out time in emails and on the confirmation page.",
+    )
     tax_included = models.BooleanField(default=True)
+    tax_inclusion_confirmed = models.BooleanField(
+        default=False,
+        help_text=(
+            "Only enable after the hotel confirms that quoted rates already "
+            "include VAT and service charge. While false, the booking summary "
+            "omits the 'Included' tax claim."
+        ),
+    )
     tax_rate_percent = models.DecimalField(
         max_digits=5, decimal_places=2, default=Decimal("16.00")
     )

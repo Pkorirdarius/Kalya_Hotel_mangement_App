@@ -108,6 +108,7 @@ def create_booking(
         max_nights=settings_obj.max_nights_per_booking,
         cancellation_cutoff_hours=settings_obj.cancellation_cutoff_hours,
         tax_included=settings_obj.tax_included,
+        tax_inclusion_confirmed=settings_obj.tax_inclusion_confirmed,
         tax_rate_percent=settings_obj.tax_rate_percent,
     )
 
@@ -276,6 +277,7 @@ def quote_for_request(
         max_nights=settings_obj.max_nights_per_booking,
         cancellation_cutoff_hours=settings_obj.cancellation_cutoff_hours,
         tax_included=settings_obj.tax_included,
+        tax_inclusion_confirmed=settings_obj.tax_inclusion_confirmed,
         tax_rate_percent=settings_obj.tax_rate_percent,
     )
 

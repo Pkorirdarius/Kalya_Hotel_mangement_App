@@ -7,6 +7,7 @@ from django.core.mail import EmailMultiAlternatives
 from django.template.loader import render_to_string
 
 from apps.common.models import HotelSetting
+from apps.common.policies import cancellation_notice
 from apps.common.utils import hotel_display_name
 
 from .models import NotificationLog
@@ -148,6 +149,48 @@ def manage_booking_url(booking) -> str:
     return f"{settings.SITE_URL}/booking/manage?reference={booking.reference}"
 
 
+def _receipt_lines(booking, language: str) -> list[dict[str, str]]:
+    """Resolve the persisted server breakdown into printable receipt lines."""
+
+    breakdown = (
+        booking.price_breakdown
+        if isinstance(booking.price_breakdown, dict)
+        else {}
+    )
+    items = breakdown.get("line_items") or []
+    is_sw = language == "sw"
+    night_word = "usiku" if is_sw else "nights"
+    included_word = "Imejumuishwa" if is_sw else "Included"
+    lines: list[dict[str, str]] = []
+    for item in items:
+        label = item.get("label_sw") if is_sw else item.get("label_en")
+        if not label:
+            continue
+        kind = item.get("kind")
+        amount = int(item.get("amount") or 0)
+        unit = int(item.get("unit_amount") or 0)
+        if kind == "tax" and item.get("included"):
+            display = f"{label}: {included_word}"
+        elif kind == "discount":
+            display = f"{label}: -KES {abs(amount):,}"
+        elif kind == "extra_guest":
+            guests = int(item.get("guests") or 0)
+            nights = int(item.get("nights") or 0)
+            display = (
+                f"{label}: {guests} x {nights} {night_word} x "
+                f"KES {unit:,} = KES {amount:,}"
+            )
+        elif kind == "board":
+            nights = int(item.get("nights") or item.get("quantity") or 0)
+            display = (
+                f"{label}: {nights} {night_word} x KES {unit:,} = KES {amount:,}"
+            )
+        else:
+            display = f"{label}: KES {amount:,}"
+        lines.append({"display": display})
+    return lines
+
+
 def notify_booking_confirmed(booking, language: str | None = None) -> None:
     language = guest_language(language or booking.language)
     context = {
@@ -156,6 +199,10 @@ def notify_booking_confirmed(booking, language: str | None = None) -> None:
         "guest_name": booking.guest_name,
         "language": language,
         "manage_url": manage_booking_url(booking),
+        "line_items": _receipt_lines(booking, language),
+        "cancellation_notice": cancellation_notice(
+            booking.cancellation_cutoff_hours, language
+        ),
     }
     if booking.email:
         send_email(

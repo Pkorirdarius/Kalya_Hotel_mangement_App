@@ -5,7 +5,7 @@ Hello {{ guest_name }},
 We look forward to welcoming you tomorrow.
 
 Reference: {{ booking.reference }}
-Check-in: {{ booking.checkin|date:"D d M Y" }} from 2:00 PM
+Check-in: {{ booking.checkin|date:"D d M Y" }} from {{ hotel.checkin_time|time:"g:i A" }}
 Room: {{ booking.room_type.name_en }}
 Address: {{ hotel.address }}
 

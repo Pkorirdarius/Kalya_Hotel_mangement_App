@@ -35,7 +35,10 @@ class HotelSettingAdmin(admin.ModelAdmin):
                 "frontdesk_target_minutes",
                 "frontdesk_escalate_minutes",
                 "frontdesk_undo_seconds",
+                "checkin_time",
+                "checkout_time",
                 "tax_included",
+                "tax_inclusion_confirmed",
                 "tax_rate_percent",
             )
         }),

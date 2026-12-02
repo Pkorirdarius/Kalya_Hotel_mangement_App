@@ -20,6 +20,7 @@ from apps.common.models import HotelSetting
 from apps.content.models import BlogPost, Offer, Review
 from apps.facilities.models import MenuItem
 from apps.content.models import PolicyPage
+from apps.common.policies import cancellation_policy_body
 from apps.notifications.models import NewsletterSubscriber
 from apps.rates.models import LongStayDiscount, MealPlan, RatePlan
 from apps.rooms.models import Room, RoomType
@@ -306,28 +307,8 @@ POLICY_PAGES = [
         "title_en": "Cancellation policy",
         "title_sw": "Sera ya kughairi",
         "version": "2026-11-draft",
-        "body_en": (
-            "Cancel more than 24 hours before check-in: free cancellation and a "
-            "full refund of the amount paid.\n\n"
-            "Cancel within 24 hours before check-in and tell the front desk: 50% "
-            "of the total amount paid is refunded.\n\n"
-            "No-show: if you do not arrive, there is no refund. This also applies "
-            "when you have told us that you will not arrive.\n\n"
-            "Refunds are handled by the front desk using the payment method from "
-            "your booking. Contact us if you need to change dates instead of "
-            "cancelling."
-        ),
-        "body_sw": (
-            "Ghairi zaidi ya saa 24 kabla ya kuingia: kughairi bila malipo na "
-            "kurejeshewa kiasi chote ulicholipa.\n\n"
-            "Ghairi ndani ya saa 24 kabla ya kuingia na uwajulishe mapokezi: 50% "
-            "ya jumla ya kiasi ulicholipwa hurejeshwa.\n\n"
-            "Usipofika (no-show): hakuna kurejeshewa pesa. Hii inatumika hata "
-            "ukiwa umetujulisha kuwa hutafika.\n\n"
-            "Mapokezi hushughulikia kurejesha pesa kwa njia ya malipo uliyotumia "
-            "ulipoweka nafasi. Wasiliana nasi ikiwa unataka kubadilisha tarehe "
-            "badala ya kughairi."
-        ),
+        "body_en": cancellation_policy_body(24, "en"),
+        "body_sw": cancellation_policy_body(24, "sw"),
     },
 ]
 
@@ -392,6 +373,8 @@ class Command(BaseCommand):
         settings_obj.cancellation_cutoff_hours = settings.HOTEL[
             "CANCELLATION_CUTOFF_HOURS"
         ]
+        # Keep the "Included" tax label hidden until the hotel confirms it.
+        settings_obj.tax_inclusion_confirmed = False
         settings_obj.map_query = (
             f"{settings.HOTEL['NAME']}, {settings.HOTEL['TOWN']}, "
             f"{settings.HOTEL['COUNTRY']}"
