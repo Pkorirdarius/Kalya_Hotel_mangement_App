@@ -93,6 +93,8 @@ export function BookingManagePage() {
   const closed = booking ? CLOSED_STATUSES.includes(booking.status ?? '') : false;
   const canCancel = Boolean(booking?.can_cancel) && !closed;
   const payment = booking?.latest_payment ?? null;
+  const serverCancellationNotice =
+    language === 'sw' ? booking?.cancellation_notice_sw : booking?.cancellation_notice_en;
 
   const paymentLabel = payment
     ? t(paymentStatusLabelKey(payment.status))
@@ -374,6 +376,9 @@ export function BookingManagePage() {
                           : 'manage.cancelDeadlinePassed',
                         { date: formatDeadline(booking.free_cancellation_until, language) },
                       )}
+                      {canCancel || !serverCancellationNotice
+                        ? null
+                        : ` ${serverCancellationNotice}`}
                     </span>
                   </p>
                 ) : null}

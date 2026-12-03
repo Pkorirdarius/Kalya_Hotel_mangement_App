@@ -2,7 +2,10 @@ import { expect, test, type Page } from '@playwright/test';
 import { gotoApp } from './helpers';
 import { installApiMocks } from './mocks';
 
-const LIGATURE_PATTERNS = [/[a-z]+_[a-z_]+/, /(^|\s)[A-Z_]{4,}(\s|$)/m];
+// Browser innerText reflects CSS text-transform, so an uppercase-word check
+// would flag legitimate headings such as "WEST PREMIER". Material Symbols
+// ligatures use snake_case names; those are the reliable browser-side signal.
+const LIGATURE_PATTERNS = [/[a-z]+_[a-z_]+/];
 
 async function expectNoLigatureText(page: Page): Promise<void> {
   const text = await page.locator('body').innerText();
@@ -27,7 +30,10 @@ test.describe('room imagery and inline icons', () => {
     await expectBedFirst(page, 'superior', '/images/room-superior-3.webp');
     await expectBedFirst(page, 'deluxe', '/images/room-deluxe-2.webp');
     await expectNoLigatureText(page);
-    await expect(page.getByText('Ironing Facilities')).toHaveCount(4);
+    // Scope to the label span: getByText also matches the wrapping amenity row.
+    await expect(
+      page.locator('article span.leading-snug').filter({ hasText: /^Ironing Facilities$/ }),
+    ).toHaveCount(4);
     await expect(page.getByText('Ironing box')).toHaveCount(0);
   });
 
@@ -39,7 +45,9 @@ test.describe('room imagery and inline icons', () => {
     await expectBedFirst(page, 'superior', '/images/room-superior-3.webp');
     await expectBedFirst(page, 'deluxe', '/images/room-deluxe-2.webp');
     await expectNoLigatureText(page);
-    await expect(page.getByText('Vifaa vya kupasia')).toHaveCount(4);
+    await expect(
+      page.locator('article span.leading-snug').filter({ hasText: /^Vifaa vya kupasia$/ }),
+    ).toHaveCount(4);
     await expect(page.getByText('Sanduku la pasi')).toHaveCount(0);
   });
 
@@ -63,7 +71,9 @@ test.describe('Deluxe feature row layout', () => {
       await gotoApp(page, '/rooms');
 
       const deluxe = page.locator('article#deluxe');
-      const label = deluxe.getByText('Spacious room and bathroom').first();
+      // Exact match skips the room description, which contains the same phrase
+      // inside a longer sentence and would resolve to the whole amenity grid.
+      const label = deluxe.getByText('Spacious room and bathroom', { exact: true });
       const row = label.locator('..');
       const iconBox = row.locator('.amenity-icon-box');
 

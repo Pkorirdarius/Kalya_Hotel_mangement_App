@@ -178,13 +178,11 @@ def _receipt_lines(booking, language: str) -> list[dict[str, str]]:
             nights = int(item.get("nights") or 0)
             display = (
                 f"{label}: {guests} x {nights} {night_word} x "
-                f"KES {unit:,} = KES {amount:,}"
+                f"KES {unit:,} = {amount:,}"
             )
         elif kind == "board":
             nights = int(item.get("nights") or item.get("quantity") or 0)
-            display = (
-                f"{label}: {nights} {night_word} x KES {unit:,} = KES {amount:,}"
-            )
+            display = f"{label}: {nights} {night_word} x KES {unit:,} = {amount:,}"
         else:
             display = f"{label}: KES {amount:,}"
         lines.append({"display": display})

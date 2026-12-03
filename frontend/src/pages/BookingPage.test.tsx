@@ -77,18 +77,57 @@ function quoteBody() {
     nights: 2,
     currency: 'KES',
     nightly_rates: [],
-    accommodation_total: 17000,
-    meal_total: 2400,
+    // Legacy totals stay in the contract for old clients, but the UI must
+    // render only `line_items` and `total`.
+    accommodation_total: 12000,
+    meal_total: 5000,
+    board_total: 14000,
+    extra_guest_total: 3000,
+    line_items: quoteLineItems(),
     discount_percent: 0,
     discount_total: 0,
     tax_total: 0,
     tax_included: true,
+    tax_inclusion_confirmed: false,
     tax_rate_percent: 0,
-    total: 19400,
+    total: 17000,
     cancellation_cutoff_hours: 24,
+    cancellation_notice_en: noticeEn,
+    cancellation_notice_sw: noticeSw,
     free_cancellation_until: null,
     available_rooms: 2,
   };
+}
+
+const noticeEn =
+  'Free cancellation until 24 hours before check-in. Within 24 hours with notice: 50% of the amount paid is refunded. No-show: no refund.';
+const noticeSw =
+  'Kughairi bila malipo hadi saa 24 kabla ya kuingia. Ndani ya saa 24 ukiwajulisha: 50% ya kiasi ulicholipa hurejeshwa. Usipofika: hakuna kurejeshewa.';
+
+function quoteLineItems() {
+  return [
+    {
+      kind: 'board',
+      label_en: 'Superior Room, Bed & breakfast',
+      label_sw: 'Chumba cha Superior, Chumba na kifungua kinywa',
+      quantity: 2,
+      unit_amount: 7000,
+      amount: 14000,
+      nights: 2,
+      included: false,
+    },
+    {
+      kind: 'extra_guest',
+      label_en: 'Extra guest',
+      label_sw: 'Mgeni wa ziada',
+      quantity: 2,
+      unit_amount: 1500,
+      amount: 3000,
+      guests: 1,
+      nights: 2,
+      included: false,
+    },
+  ];
 }
 
 const bookingBody = {
@@ -111,11 +150,20 @@ const bookingBody = {
   email: 'amina@example.com',
   phone: '0712345678',
   country: 'Kenya',
-  accommodation_total: 17000,
-  meal_total: 2400,
+  accommodation_total: 12000,
+  meal_total: 5000,
+  board_total: 14000,
+  extra_guest_total: 3000,
+  line_items: quoteLineItems(),
   discount_total: 0,
-  total: 19400,
+  tax_total: 0,
+  tax_included: true,
+  tax_inclusion_confirmed: false,
+  tax_rate_percent: 0,
+  total: 17000,
   cancellation_cutoff_hours: 48,
+  cancellation_notice_en: noticeEn,
+  cancellation_notice_sw: noticeSw,
   can_cancel: true,
   created_at: '2026-11-12T09:00:00Z',
   hold_expires_at: new Date(Date.now() + 20 * 60_000).toISOString(),
@@ -130,7 +178,7 @@ function paymentBody(status: 'pending' | 'succeeded' | 'failed') {
     provider: 'mpesa',
     provider_display: 'M-Pesa',
     status,
-    amount: 19400,
+    amount: 17000,
     currency: 'KES',
     phone: '0712345678',
     failure_message: status === 'failed' ? 'The request was cancelled.' : '',
@@ -158,6 +206,12 @@ function mockFetch(
     if (url.includes('/common/hotel/')) {
       return jsonResponse(200, {
         dinner_plan_enabled: settings.dinner_plan_enabled ?? false,
+        cancellation_notice_en: noticeEn,
+        cancellation_notice_sw: noticeSw,
+        checkin_time: '14:00:00',
+        checkout_time: '11:00:00',
+        tax_included: true,
+        tax_inclusion_confirmed: false,
       });
     }
     if (url.includes('/payments/methods/')) {
@@ -230,7 +284,7 @@ describe('BookingPage', () => {
     await reachStepTwo(user);
     await reachStepFour(user);
 
-    expect(screen.getAllByText('KES 19,400').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('KES 17,000').length).toBeGreaterThan(0);
 
     await user.click(screen.getByRole('button', { name: /pay & confirm booking/i }));
 
@@ -267,6 +321,60 @@ describe('BookingPage', () => {
     });
     expect(typeof createBody.form_started_at).toBe('number');
     expect(createBody.client_request_id).toBeTruthy();
+  });
+
+  it('shows the server price lines and total in the sidebar', async () => {
+    const fetchMock = mockFetch();
+    vi.stubGlobal('fetch', fetchMock);
+    const user = userEvent.setup();
+    renderBookingPage();
+
+    await reachStepTwo(user);
+
+    // The quote the server returned is rendered verbatim. The old invented
+    // "Room total" + "Meals" split must not appear anywhere.
+    expect(screen.getAllByText('Superior Room, Bed & breakfast').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('2 nights x KES 7,000 = 14,000').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Extra guest').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('1 x 2 nights x KES 1,500 = 3,000').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('KES 17,000').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Room total')).toBeNull();
+    expect(screen.queryByText('Meals')).toBeNull();
+    expect(screen.getAllByText(noticeEn).length).toBeGreaterThan(0);
+
+    const quoteCall = fetchMock.mock.calls.find(
+      ([input, init]) =>
+        String(input).includes('/bookings/quote/') && (init?.method ?? 'GET') === 'POST',
+    );
+    expect(quoteCall).toBeTruthy();
+    expect(JSON.parse(String(quoteCall?.[1]?.body))).toMatchObject({
+      room_type: 'superior',
+      meal_plan: 'breakfast',
+      guests: 2,
+      checkin: expect.any(String),
+      checkout: expect.any(String),
+    });
+  });
+
+  it('makes Payable today follow the chosen payment option', async () => {
+    vi.stubGlobal('fetch', mockFetch());
+    const user = userEvent.setup();
+    renderBookingPage();
+
+    await reachStepTwo(user);
+    await reachStepFour(user);
+
+    // M-Pesa and card are paid in full now; the amount is the server total.
+    expect(screen.getAllByText('KES 17,000').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Full amount due now').length).toBeGreaterThan(0);
+
+    await user.click(screen.getByRole('radio', { name: /Bank transfer/i }));
+
+    // Bank transfer is not charged today, but the transfer amount shown to the
+    // guest is still the full server total.
+    expect(screen.getAllByText('KES 0').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('KES 17,000').length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Transfer the total shown above/i).length).toBeGreaterThan(0);
   });
 
   it('fades out a room type missing from the availability response', async () => {

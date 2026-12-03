@@ -1,8 +1,10 @@
 from decimal import Decimal
 
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from .models import HotelSetting
+from .policies import cancellation_notice
 
 
 class ErrorDetailSerializer(serializers.Serializer):
@@ -54,6 +56,8 @@ class PublicFormSerializer(serializers.Serializer):
 
 class PublicHotelSettingSerializer(serializers.ModelSerializer):
     cancellation_cutoff_hours = serializers.IntegerField(read_only=True)
+    cancellation_notice_en = serializers.SerializerMethodField()
+    cancellation_notice_sw = serializers.SerializerMethodField()
     gym_day_pass_price = KesField(read_only=True)
     gym_monthly_price = KesField(read_only=True)
     conference_half_day_price = KesField(read_only=True)
@@ -65,6 +69,14 @@ class PublicHotelSettingSerializer(serializers.ModelSerializer):
             data.pop("conference_half_day_price", None)
             data.pop("conference_full_day_price", None)
         return data
+
+    @extend_schema_field(serializers.CharField())
+    def get_cancellation_notice_en(self, obj) -> str:
+        return cancellation_notice(obj.cancellation_cutoff_hours, "en")
+
+    @extend_schema_field(serializers.CharField())
+    def get_cancellation_notice_sw(self, obj) -> str:
+        return cancellation_notice(obj.cancellation_cutoff_hours, "sw")
 
     class Meta:
         model = HotelSetting
@@ -83,6 +95,8 @@ class PublicHotelSettingSerializer(serializers.ModelSerializer):
             "currency",
             "timezone",
             "cancellation_cutoff_hours",
+            "cancellation_notice_en",
+            "cancellation_notice_sw",
             "hold_ttl_minutes",
             "max_nights_per_booking",
             "frontdesk_target_minutes",

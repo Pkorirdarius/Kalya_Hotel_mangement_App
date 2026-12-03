@@ -4477,6 +4477,17 @@ components:
           exclusiveMaximum: true
           exclusiveMinimum: true
           readOnly: true
+        board_total:
+          type: integer
+          readOnly: true
+        extra_guest_total:
+          type: integer
+          readOnly: true
+        line_items:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuoteLineItem'
+          readOnly: true
         discount_total:
           type: number
           format: double
@@ -4484,6 +4495,19 @@ components:
           minimum: -10000000000
           exclusiveMaximum: true
           exclusiveMinimum: true
+          readOnly: true
+        tax_total:
+          type: integer
+          readOnly: true
+        tax_included:
+          type: boolean
+          readOnly: true
+        tax_inclusion_confirmed:
+          type: boolean
+          readOnly: true
+        tax_rate_percent:
+          type: number
+          format: double
           readOnly: true
         total:
           type: number
@@ -4499,6 +4523,12 @@ components:
           maximum: 9223372036854775807
           minimum: 0
           format: int64
+        cancellation_notice_en:
+          type: string
+          readOnly: true
+        cancellation_notice_sw:
+          type: string
+          readOnly: true
         free_cancellation_until:
           type: string
           format: date-time
@@ -4525,16 +4555,21 @@ components:
           readOnly: true
       required:
       - accommodation_total
+      - board_total
       - can_cancel
+      - cancellation_notice_en
+      - cancellation_notice_sw
       - checkin
       - checkout
       - created_at
       - discount_total
       - email
+      - extra_guest_total
       - first_name
       - guest_name
       - last_name
       - latest_payment
+      - line_items
       - meal_plan
       - meal_plan_name
       - meal_total
@@ -4547,6 +4582,10 @@ components:
       - room_type_name
       - status_display
       - status_events
+      - tax_included
+      - tax_inclusion_confirmed
+      - tax_rate_percent
+      - tax_total
       - total
     BookingStatusEvent:
       type: object
@@ -7297,8 +7336,23 @@ components:
           maximum: 9223372036854775807
           minimum: 0
           format: int64
+        checkin_time:
+          type: string
+          format: time
+          description: Shown as the check-in time in emails and on the confirmation
+            page.
+        checkout_time:
+          type: string
+          format: time
+          description: Shown as the check-out time in emails and on the confirmation
+            page.
         tax_included:
           type: boolean
+        tax_inclusion_confirmed:
+          type: boolean
+          description: Only enable after the hotel confirms that quoted rates already
+            include VAT and service charge. While false, the booking summary omits
+            the 'Included' tax claim.
         tax_rate_percent:
           type: string
           format: decimal
@@ -7840,6 +7894,12 @@ components:
         cancellation_cutoff_hours:
           type: integer
           readOnly: true
+        cancellation_notice_en:
+          type: string
+          readOnly: true
+        cancellation_notice_sw:
+          type: string
+          readOnly: true
         hold_ttl_minutes:
           type: integer
           maximum: 9223372036854775807
@@ -7855,8 +7915,23 @@ components:
           maximum: 9223372036854775807
           minimum: 0
           format: int64
+        checkin_time:
+          type: string
+          format: time
+          description: Shown as the check-in time in emails and on the confirmation
+            page.
+        checkout_time:
+          type: string
+          format: time
+          description: Shown as the check-out time in emails and on the confirmation
+            page.
         tax_included:
           type: boolean
+        tax_inclusion_confirmed:
+          type: boolean
+          description: Only enable after the hotel confirms that quoted rates already
+            include VAT and service charge. While false, the booking summary omits
+            the 'Included' tax claim.
         tax_rate_percent:
           type: string
           format: decimal
@@ -7968,6 +8043,8 @@ components:
           format: int64
       required:
       - cancellation_cutoff_hours
+      - cancellation_notice_en
+      - cancellation_notice_sw
       - conference_full_day_price
       - conference_half_day_price
       - gym_day_pass_price
@@ -8059,6 +8136,41 @@ components:
       - new_booking_window_minutes
       - target_minutes
       - undo_seconds
+    QuoteLineItem:
+      type: object
+      description: One guest-facing price line. `amount` always sums to `total`.
+      properties:
+        kind:
+          type: string
+        label_en:
+          type: string
+        label_sw:
+          type: string
+        quantity:
+          type: integer
+        unit_amount:
+          type: integer
+        amount:
+          type: integer
+        nights:
+          type: integer
+        guests:
+          type: integer
+        rate_percent:
+          type: number
+          format: double
+        included:
+          type: boolean
+        included_amount:
+          type: integer
+      required:
+      - amount
+      - included
+      - kind
+      - label_en
+      - label_sw
+      - quantity
+      - unit_amount
     QuoteRequestRequest:
       type: object
       properties:
@@ -8118,6 +8230,14 @@ components:
           type: integer
         meal_total:
           type: integer
+        board_total:
+          type: integer
+        extra_guest_total:
+          type: integer
+        line_items:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuoteLineItem'
         discount_percent:
           type: number
           format: double
@@ -8127,6 +8247,8 @@ components:
           type: integer
         tax_included:
           type: boolean
+        tax_inclusion_confirmed:
+          type: boolean
         tax_rate_percent:
           type: number
           format: double
@@ -8134,6 +8256,10 @@ components:
           type: integer
         cancellation_cutoff_hours:
           type: integer
+        cancellation_notice_en:
+          type: string
+        cancellation_notice_sw:
+          type: string
         free_cancellation_until:
           type: string
           format: date-time
@@ -8143,14 +8269,19 @@ components:
       required:
       - accommodation_total
       - available_rooms
+      - board_total
       - cancellation_cutoff_hours
+      - cancellation_notice_en
+      - cancellation_notice_sw
       - checkin
       - checkout
       - currency
       - discount_percent
       - discount_total
+      - extra_guest_total
       - free_cancellation_until
       - guests
+      - line_items
       - meal_plan
       - meal_total
       - nightly_rates
@@ -8159,6 +8290,7 @@ components:
       - room_type
       - room_type_name
       - tax_included
+      - tax_inclusion_confirmed
       - tax_rate_percent
       - tax_total
       - total
@@ -8987,6 +9119,17 @@ components:
           exclusiveMaximum: true
           exclusiveMinimum: true
           readOnly: true
+        board_total:
+          type: integer
+          readOnly: true
+        extra_guest_total:
+          type: integer
+          readOnly: true
+        line_items:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuoteLineItem'
+          readOnly: true
         discount_total:
           type: number
           format: double
@@ -8994,6 +9137,19 @@ components:
           minimum: -10000000000
           exclusiveMaximum: true
           exclusiveMinimum: true
+          readOnly: true
+        tax_total:
+          type: integer
+          readOnly: true
+        tax_included:
+          type: boolean
+          readOnly: true
+        tax_inclusion_confirmed:
+          type: boolean
+          readOnly: true
+        tax_rate_percent:
+          type: number
+          format: double
           readOnly: true
         total:
           type: number
@@ -9009,6 +9165,12 @@ components:
           maximum: 9223372036854775807
           minimum: 0
           format: int64
+        cancellation_notice_en:
+          type: string
+          readOnly: true
+        cancellation_notice_sw:
+          type: string
+          readOnly: true
         free_cancellation_until:
           type: string
           format: date-time
@@ -9044,16 +9206,21 @@ components:
           nullable: true
       required:
       - accommodation_total
+      - board_total
       - can_cancel
+      - cancellation_notice_en
+      - cancellation_notice_sw
       - checkin
       - checkout
       - created_at
       - discount_total
       - email
+      - extra_guest_total
       - first_name
       - guest_name
       - last_name
       - latest_payment
+      - line_items
       - meal_plan
       - meal_plan_name
       - meal_total
@@ -9068,6 +9235,10 @@ components:
       - source
       - status_display
       - status_events
+      - tax_included
+      - tax_inclusion_confirmed
+      - tax_rate_percent
+      - tax_total
       - total
     StaffHotelSetting:
       type: object
@@ -9157,8 +9328,23 @@ components:
           maximum: 9223372036854775807
           minimum: 0
           format: int64
+        checkin_time:
+          type: string
+          format: time
+          description: Shown as the check-in time in emails and on the confirmation
+            page.
+        checkout_time:
+          type: string
+          format: time
+          description: Shown as the check-out time in emails and on the confirmation
+            page.
         tax_included:
           type: boolean
+        tax_inclusion_confirmed:
+          type: boolean
+          description: Only enable after the hotel confirms that quoted rates already
+            include VAT and service charge. While false, the booking summary omits
+            the 'Included' tax claim.
         tax_rate_percent:
           type: string
           format: decimal

@@ -327,18 +327,55 @@ export function BookingPage() {
   const meal =
     visibleMealPlans.find((item) => item.id === form.mealId) ?? visibleMealPlans[1];
   const nights = Math.max(0, nightsBetween(form.checkin, form.checkout));
-  const roomTotal = activeQuote?.accommodation_total ?? room.price * nights;
-  const mealTotal =
-    activeQuote?.meal_total ??
-    (meal.supplement + meal.extraPerson * Math.max(0, form.guests - 1)) * nights;
-  const discountTotal = activeQuote?.discount_total ?? 0;
-  const taxTotal = activeQuote?.tax_total ?? 0;
-  const taxIncluded = activeQuote?.tax_included ?? true;
-  const total = activeQuote?.total ?? roomTotal + mealTotal;
-  const cutoffHours = activeQuote?.cancellation_cutoff_hours ?? 24;
+
+  // The server is the single source of truth for prices. Quote and booking
+  // share the same line_items/total contract; the UI only formats what it gets.
+  const priceSource = booking ?? activeQuote;
+  const displayLines = priceSource?.line_items ?? [];
+  const displayTotal = priceSource?.total;
+  const cancellationNotice =
+    language === 'sw'
+      ? priceSource?.cancellation_notice_sw
+      : priceSource?.cancellation_notice_en;
+  const generalCancellationNotice =
+    language === 'sw'
+      ? settingsQuery.data?.cancellation_notice_sw
+      : settingsQuery.data?.cancellation_notice_en;
+
   const reference = booking?.reference ?? '';
   const nightLabel = nights === 1 ? t('common.night') : t('common.nights');
   const money = (amount: number) => `KES ${formatMoney(amount)}`;
+  const configuredCheckinTime = settingsQuery.data?.checkin_time?.slice(0, 5) ?? '';
+
+  const priceLineRows = displayLines.map((item, index) => {
+    const label = language === 'sw' ? item.label_sw : item.label_en;
+    const unit = formatMoney(item.unit_amount ?? 0);
+    const amount = formatMoney(item.amount ?? 0);
+    let detail: string;
+    if (item.kind === 'tax' && item.included) {
+      detail = t('summary.included');
+    } else if (item.kind === 'discount') {
+      detail = t('summary.lineDiscount', { amount: formatMoney(Math.abs(item.amount ?? 0)) });
+    } else if (item.kind === 'extra_guest') {
+      detail = t('summary.lineExtraGuest', {
+        guests: item.guests ?? 0,
+        nights: item.nights ?? 0,
+        unit,
+        amount,
+      });
+    } else if (item.kind === 'board') {
+      detail = t('summary.lineBoard', {
+        nights: item.nights ?? item.quantity ?? 0,
+        unit,
+        amount,
+      });
+    } else {
+      detail = t('summary.lineTax', { amount });
+    }
+    return { key: `${item.kind}-${index}`, label, detail };
+  });
+  const payableToday =
+    typeof displayTotal === 'number' && form.payment !== 'bank' ? displayTotal : 0;
 
   const bankSource = (payment?.instructions ??
     paymentMethodsQuery.data?.bank ??
@@ -705,7 +742,7 @@ export function BookingPage() {
   const confirmedCheckout = booking?.checkout ?? form.checkout;
   const confirmedGuests = booking?.guests ?? form.guests;
   const confirmedNights = booking?.nights ?? nights;
-  const confirmedTotal = booking?.total ?? total;
+  const confirmedTotal = booking?.total ?? activeQuote?.total ?? 0;
   const waitTitle = form.payment === 'mpesa' ? t('payment.waitTitle') : t('payment.pendingTitle');
   const waitText =
     form.payment === 'mpesa'
@@ -913,18 +950,19 @@ export function BookingPage() {
                     </div>
                   </div>
 
-                  <div className="mt-5 flex items-start gap-3 rounded-2xl bg-forest-50 p-4">
-                    <Icon name="event_available" size={20} className="text-forest" aria-hidden="true" />
-                    <div>
-                      <p className="text-[13px] font-bold text-forest">{t('common.freeCancellation')}</p>
-                      <p className="mt-1 text-[12px] leading-relaxed text-muted">
-                        {t('summary.freeCancel')}
-                      </p>
-                      <p className="mt-1 text-[11px] leading-relaxed text-muted">
-                        {t('summary.cancellationTerms')}
-                      </p>
+                  {cancellationNotice ?? generalCancellationNotice ? (
+                    <div className="mt-5 flex items-start gap-3 rounded-2xl bg-forest-50 p-4">
+                      <Icon name="event_available" size={20} className="text-forest" aria-hidden="true" />
+                      <div>
+                        <p className="text-[13px] font-bold text-forest">
+                          {t('common.freeCancellation')}
+                        </p>
+                        <p className="mt-1 text-[12px] leading-relaxed text-muted">
+                          {cancellationNotice ?? generalCancellationNotice}
+                        </p>
+                      </div>
                     </div>
-                  </div>
+                  ) : null}
 
                   <div className="mt-7 flex items-center justify-between gap-3">
                     <p className="hidden text-[12px] text-muted sm:block">
@@ -1385,7 +1423,7 @@ export function BookingPage() {
                           ? t('common.sending')
                           : form.payment === 'bank'
                             ? t('payment.reserveBank')
-                            : `${t('payment.payNow')} · ${money(total)}`}
+                            : `${t('payment.payNow')} · ${money(confirmedTotal)}`}
                       </span>
                       <Icon name="lock" size={18} aria-hidden="true" />
                     </button>
@@ -1622,6 +1660,14 @@ export function BookingPage() {
                         label: 'booking.guests',
                         value: `${confirmedGuests} ${t('common.guests').toLowerCase()} · ${confirmedNights} ${nightLabel}`,
                       },
+                      ...(configuredCheckinTime
+                        ? [
+                            {
+                              label: 'confirmation.checkinTime',
+                              value: configuredCheckinTime,
+                            },
+                          ]
+                        : []),
                       { label: 'summary.total', value: money(confirmedTotal) },
                     ].map((item) => (
                       <div key={item.label}>
@@ -1692,37 +1738,37 @@ export function BookingPage() {
               </div>
               <div className="p-5">
                 <dl className="space-y-2.5 text-[13px]">
-                  <div className="flex items-center justify-between gap-3">
-                    <dt className="text-muted">{t('summary.roomTotal')}</dt>
-                    <dd className="font-semibold text-forest">{money(roomTotal)}</dd>
-                  </div>
-                  <div className="flex items-center justify-between gap-3">
-                    <dt className="text-muted">{t('summary.mealTotal')}</dt>
-                    <dd className="font-semibold text-forest">
-                      {mealTotal === 0 ? t('meal.included') : money(mealTotal)}
-                    </dd>
-                  </div>
-                  {discountTotal > 0 ? (
+                  {priceLineRows.length ? (
+                    priceLineRows.map((row) => (
+                      <div key={row.key} className="flex items-start justify-between gap-3">
+                        <dt className="text-muted">{row.label}</dt>
+                        <dd className="text-right font-semibold text-forest">{row.detail}</dd>
+                      </div>
+                    ))
+                  ) : (
                     <div className="flex items-center justify-between gap-3">
-                      <dt className="text-muted">{t('summary.discount')}</dt>
-                      <dd className="font-semibold text-forest">− {money(discountTotal)}</dd>
+                      <dt className="text-muted">{t('summary.pricePending')}</dt>
+                      <dd className="font-semibold text-forest">—</dd>
                     </div>
-                  ) : null}
-                  <div className="flex items-center justify-between gap-3">
-                    <dt className="text-muted">{t('summary.taxes')}</dt>
-                    <dd className="font-semibold text-forest">
-                      {taxIncluded ? t('summary.included') : money(taxTotal)}
-                    </dd>
-                  </div>
+                  )}
                   <div className="flex items-center justify-between gap-3 border-t border-line pt-3">
                     <dt className="text-sm font-bold text-forest">{t('summary.total')}</dt>
-                    <dd className="text-lg font-bold text-forest">{money(total)}</dd>
+                    <dd className="text-lg font-bold text-forest">
+                      {typeof displayTotal === 'number' ? money(displayTotal) : '—'}
+                    </dd>
                   </div>
-                  <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-start justify-between gap-3">
                     <dt className="text-muted">{t('summary.deposit')}</dt>
-                    <dd className="font-semibold text-forest">{money(total)}</dd>
+                    <dd className="text-right font-semibold text-forest">
+                      {money(payableToday)}
+                    </dd>
                   </div>
                 </dl>
+                <p className="mt-2 text-[11px] leading-relaxed text-muted">
+                  {form.payment === 'bank'
+                    ? t('summary.bankPayLater')
+                    : t('summary.payFullNow')}
+                </p>
                 {quoteError ? (
                   <div
                     role="alert"
@@ -1731,12 +1777,12 @@ export function BookingPage() {
                     {quoteError}
                   </div>
                 ) : null}
-                <div className="mt-4 flex items-start gap-2 rounded-xl bg-gold-pale p-3 text-[11px] leading-relaxed text-gold-deep">
-                  <Icon name="event_available" size={16} aria-hidden="true" />
-                  <span>
-                    {t('summary.freeCancelHours', { hours: cutoffHours })} {t('summary.cancellationTerms')}
-                  </span>
-                </div>
+                {cancellationNotice ?? generalCancellationNotice ? (
+                  <div className="mt-4 flex items-start gap-2 rounded-xl bg-gold-pale p-3 text-[11px] leading-relaxed text-gold-deep">
+                    <Icon name="event_available" size={16} aria-hidden="true" />
+                    <span>{cancellationNotice ?? generalCancellationNotice}</span>
+                  </div>
+                ) : null}
                 <p className="mt-4 text-[11px] leading-relaxed text-muted">{t('summary.help')}</p>
                 <span className="sr-only">{HOTEL.contact.email}</span>
               </div>
@@ -1758,7 +1804,9 @@ export function BookingPage() {
               <span className="block text-[10px] font-bold uppercase tracking-[0.16em] text-muted">
                 {t('summary.total')}
               </span>
-              <span className="block text-lg font-bold text-forest">{money(total)}</span>
+              <span className="block text-lg font-bold text-forest">
+                {typeof displayTotal === 'number' ? money(displayTotal) : '—'}
+              </span>
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-forest-50 px-3 py-2 text-[12px] font-semibold text-forest">
               <span>{t('summary.details')}</span>
@@ -1768,27 +1816,22 @@ export function BookingPage() {
           {mobileSummaryOpen ? (
             <div id="mobile-summary-details" className="pt-3">
               <dl className="space-y-1.5 border-t border-line pt-3 text-[12px]">
-                <div className="flex justify-between gap-3">
-                  <dt className="text-muted">{t('summary.roomTotal')}</dt>
-                  <dd className="font-semibold text-forest">{money(roomTotal)}</dd>
-                </div>
-                <div className="flex justify-between gap-3">
-                  <dt className="text-muted">{t('summary.mealTotal')}</dt>
-                  <dd className="font-semibold text-forest">
-                    {mealTotal === 0 ? t('meal.included') : money(mealTotal)}
-                  </dd>
-                </div>
-                {discountTotal > 0 ? (
+                {priceLineRows.length ? (
+                  priceLineRows.map((row) => (
+                    <div key={row.key} className="flex justify-between gap-3">
+                      <dt className="text-muted">{row.label}</dt>
+                      <dd className="text-right font-semibold text-forest">{row.detail}</dd>
+                    </div>
+                  ))
+                ) : (
                   <div className="flex justify-between gap-3">
-                    <dt className="text-muted">{t('summary.discount')}</dt>
-                    <dd className="font-semibold text-forest">− {money(discountTotal)}</dd>
+                    <dt className="text-muted">{t('summary.pricePending')}</dt>
+                    <dd className="font-semibold text-forest">—</dd>
                   </div>
-                ) : null}
+                )}
                 <div className="flex justify-between gap-3">
-                  <dt className="text-muted">{t('summary.taxes')}</dt>
-                  <dd className="font-semibold text-forest">
-                    {taxIncluded ? t('summary.included') : money(taxTotal)}
-                  </dd>
+                  <dt className="text-muted">{t('summary.deposit')}</dt>
+                  <dd className="font-semibold text-forest">{money(payableToday)}</dd>
                 </div>
               </dl>
               {quoteError ? (

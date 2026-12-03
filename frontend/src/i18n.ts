@@ -21,7 +21,6 @@ const entries: Record<string, Entry> = {
   'common.from': { en: 'From', sw: 'Kuanzia' },
   'common.perNight': { en: 'per night', sw: 'kwa usiku' },
   'common.freeCancellation': { en: 'Free cancellation', sw: 'Kughairi bila malipo' },
-  'common.taxesIncluded': { en: 'VAT & service charge included', sw: 'VAT na ada ya huduma imejumuishwa' },
   'common.guests': { en: 'Guests', sw: 'Wageni' },
   'common.night': { en: 'night', sw: 'usiku' },
   'common.nights': { en: 'nights', sw: 'usiku' },
@@ -378,8 +377,8 @@ const entries: Record<string, Entry> = {
     sw: 'Aina nne za vyumba, kiwango kimoja: WiFi imara, TV janja na timu inayopokea simu.',
   },
   'rooms.note': {
-    en: 'Board rates include one guest and VAT. Each additional guest adds KES 1,500 per night.',
-    sw: 'Bei za bweni ni kwa mgeni mmoja na zinajumuisha VAT. Kila mgeni wa ziada analipa KES 1,500 kwa usiku.',
+    en: 'Board rates include one guest. Each additional guest adds KES 1,500 per night.',
+    sw: 'Bei za bweni ni kwa mgeni mmoja. Kila mgeni wa ziada analipa KES 1,500 kwa usiku.',
   },
   'rooms.amenities': { en: 'In the room', sw: 'Ndani ya chumba' },
   'rooms.gallery': { en: 'View gallery', sw: 'Tazama picha' },
@@ -680,11 +679,27 @@ const entries: Record<string, Entry> = {
   'summary.included': { en: 'Included', sw: 'Imejumuishwa' },
   'summary.total': { en: 'Total', sw: 'Jumla' },
   'summary.deposit': { en: 'Payable today', sw: 'Inayolipwa leo' },
-  'summary.freeCancel': { en: 'Free cancellation until 24 hours before check-in', sw: 'Kughairi bila malipo hadi saa 24 kabla ya kuingia' },
-  'summary.freeCancelHours': { en: 'Free cancellation until {hours} hours before check-in', sw: 'Kughairi bila malipo hadi saa {hours} kabla ya kuingia' },
-  'summary.cancellationTerms': {
-    en: 'Within 24 hours with notice: 50% refund. No-show: no refund.',
-    sw: 'Ndani ya saa 24 ukiwajulisha: 50% hurejeshwa. Usipofika: hakuna kurejeshewa.',
+  'summary.freeCancel': {
+    en: 'Free cancellation applies before the cutoff shown with your quote. See the cancellation policy for the refund rules.',
+    sw: 'Kughairi bila malipo kunatumika kabla ya muda ulioonyeshwa pamoja na bei yako. Sera ya kughairi inaeleza masharti ya kurejesha pesa.',
+  },
+  // Server line items are rendered with these templates. The labels and amounts
+  // come from the quote/booking API; translations only supply the grammar.
+  'summary.lineBoard': {
+    en: '{nights} nights x KES {unit} = {amount}',
+    sw: '{nights} usiku x KES {unit} = {amount}',
+  },
+  'summary.lineExtraGuest': {
+    en: '{guests} x {nights} nights x KES {unit} = {amount}',
+    sw: '{guests} x {nights} usiku x KES {unit} = {amount}',
+  },
+  'summary.lineDiscount': { en: '− KES {amount}', sw: '− KES {amount}' },
+  'summary.lineTax': { en: 'KES {amount}', sw: 'KES {amount}' },
+  'summary.pricePending': { en: 'Choose your dates to see the price', sw: 'Chagua tarehe ili kuona bei' },
+  'summary.payFullNow': { en: 'Full amount due now', sw: 'Kiasi chote kinatakiwa sasa' },
+  'summary.bankPayLater': {
+    en: 'Nothing charged today. Transfer the total shown above; we hold the room until the transfer is confirmed.',
+    sw: 'Hakuna malipo leo. Hamisha jumla iliyo hapo juu; chumba kinashikiliwa hadi uhamisho uthibitishwe.',
   },
   'summary.help': { en: 'Need help? Call the front desk on 0724724298.', sw: 'Unahitaji msaada? Piga mapokezi kwa 0724724298.' },
   'summary.details': { en: 'Price details', sw: 'Maelezo ya bei' },
@@ -695,6 +710,7 @@ const entries: Record<string, Entry> = {
   'confirmation.emailSent': { en: 'Confirmation sent to', sw: 'Uthibitisho umetumwa kwa' },
   'confirmation.arrival': { en: 'Arrival', sw: 'Kuwasili' },
   'confirmation.departure': { en: 'Departure', sw: 'Kuondoka' },
+  'confirmation.checkinTime': { en: 'Check-in time', sw: 'Wakati wa kuingia' },
   'confirmation.addCalendar': { en: 'Add to calendar', sw: 'Ongeza kwenye kalenda' },
   'confirmation.backHome': { en: 'Back to home', sw: 'Rudi nyumbani' },
   'confirmation.whatsapp': { en: 'Message the front desk', sw: 'Tuma ujumbe kwa mapokezi' },
@@ -745,8 +761,8 @@ const entries: Record<string, Entry> = {
     sw: 'Kughairi bila malipo hadi {date}.',
   },
   'manage.cancelDeadlinePassed': {
-    en: 'The free cancellation deadline was {date}. Contact the front desk: with communication, a 50% refund of the total amount paid applies.',
-    sw: 'Muda wa kughairi bila malipo uliisha {date}. Wasiliana na mapokezi: ukijulisha, 50% ya jumla ya kiasi ulicholipwa hurejeshwa.',
+    en: 'The free cancellation deadline was {date}. Contact the front desk about a refund.',
+    sw: 'Muda wa kughairi bila malipo uliisha {date}. Wasiliana na mapokezi kuhusu kurejesha pesa.',
   },
   'manage.cancel': { en: 'Cancel this booking', sw: 'Ghairi nafasi hii' },
   'manage.cancelConfirmTitle': { en: 'Cancel this booking?', sw: 'Ghairi nafasi hii?' },

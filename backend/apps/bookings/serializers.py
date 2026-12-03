@@ -5,12 +5,11 @@ from datetime import date
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
+from apps.common.policies import cancellation_notice
 from apps.common.serializers import KesField, PublicFormSerializer
 from apps.common.utils import normalise_kenyan_phone
 from apps.rates.models import MealPlan
 from apps.rooms.models import RoomType
-
-from apps.common.policies import cancellation_notice
 
 from .models import Booking, BookingStatus, BookingStatusEvent
 

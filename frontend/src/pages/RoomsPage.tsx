@@ -270,7 +270,6 @@ function RoomCard({ room, detail }: { room: RoomType; detail: RoomDetail }) {
                   KES {formatMoney(room.fromPrice)}{' '}
                   <span className="text-[11px] font-semibold text-muted">{t('common.perNight')}</span>
                 </p>
-                <p className="mt-1 text-[11px] text-muted">{t('common.taxesIncluded')}</p>
               </div>
               <div className="flex flex-wrap gap-2">
                 <Link to={`/booking?room=${room.id}`} className="btn-primary btn-sm">

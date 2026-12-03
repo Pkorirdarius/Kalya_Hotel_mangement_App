@@ -17,10 +17,9 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.common.models import HotelSetting
-from apps.content.models import BlogPost, Offer, Review
-from apps.facilities.models import MenuItem
-from apps.content.models import PolicyPage
 from apps.common.policies import cancellation_policy_body
+from apps.content.models import BlogPost, Offer, PolicyPage, Review
+from apps.facilities.models import MenuItem
 from apps.notifications.models import NewsletterSubscriber
 from apps.rates.models import LongStayDiscount, MealPlan, RatePlan
 from apps.rooms.models import Room, RoomType

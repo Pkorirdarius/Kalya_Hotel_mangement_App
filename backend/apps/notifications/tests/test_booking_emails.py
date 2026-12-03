@@ -25,9 +25,14 @@ def test_booking_confirmation_email_includes_manage_link(
     notify_booking_confirmed(booking, language=language)
 
     assert len(mail.outbox) == 1
-    assert f"/booking/manage?reference={reference}" in mail.outbox[0].body
+    body = mail.outbox[0].body
+    assert f"/booking/manage?reference={reference}" in body
+    # The receipt prints the persisted server line, not a second calculation.
     if language == "sw":
-        assert "Kuingia" in mail.outbox[0].body
-        assert booking.checkin.strftime("%b") not in mail.outbox[0].body
+        assert "Kuingia" in body
+        assert booking.checkin.strftime("%b") not in body
+        assert "Kawaida, Chumba tu: 2 usiku x KES 8,000 = 16,000" in body
     else:
-        assert booking.checkin.strftime("%b") in mail.outbox[0].body
+        assert booking.checkin.strftime("%b") in body
+        assert "Standard, Room only: 2 nights x KES 8,000 = 16,000" in body
+    assert "= KES 16,000" not in body

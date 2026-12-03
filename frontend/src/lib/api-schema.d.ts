@@ -1776,13 +1776,23 @@ export interface components {
             readonly accommodation_total: number;
             /** Format: double */
             readonly meal_total: number;
+            readonly board_total: number;
+            readonly extra_guest_total: number;
+            readonly line_items: components["schemas"]["QuoteLineItem"][];
             /** Format: double */
             readonly discount_total: number;
+            readonly tax_total: number;
+            readonly tax_included: boolean;
+            readonly tax_inclusion_confirmed: boolean;
+            /** Format: double */
+            readonly tax_rate_percent: number;
             /** Format: double */
             readonly total: number;
             price_breakdown?: unknown;
             /** Format: int64 */
             cancellation_cutoff_hours?: number;
+            readonly cancellation_notice_en: string;
+            readonly cancellation_notice_sw: string;
             /** Format: date-time */
             free_cancellation_until?: string | null;
             /** Format: date-time */
@@ -2979,7 +2989,19 @@ export interface components {
             frontdesk_escalate_minutes?: number;
             /** Format: int64 */
             frontdesk_undo_seconds?: number;
+            /**
+             * Format: time
+             * @description Shown as the check-in time in emails and on the confirmation page.
+             */
+            checkin_time?: string;
+            /**
+             * Format: time
+             * @description Shown as the check-out time in emails and on the confirmation page.
+             */
+            checkout_time?: string;
             tax_included?: boolean;
+            /** @description Only enable after the hotel confirms that quoted rates already include VAT and service charge. While false, the booking summary omits the 'Included' tax claim. */
+            tax_inclusion_confirmed?: boolean;
             /** Format: decimal */
             tax_rate_percent?: string;
             /** Format: int64 */
@@ -3194,13 +3216,27 @@ export interface components {
             currency?: string;
             timezone?: string;
             readonly cancellation_cutoff_hours: number;
+            readonly cancellation_notice_en: string;
+            readonly cancellation_notice_sw: string;
             /** Format: int64 */
             hold_ttl_minutes?: number;
             /** Format: int64 */
             max_nights_per_booking?: number;
             /** Format: int64 */
             frontdesk_target_minutes?: number;
+            /**
+             * Format: time
+             * @description Shown as the check-in time in emails and on the confirmation page.
+             */
+            checkin_time?: string;
+            /**
+             * Format: time
+             * @description Shown as the check-out time in emails and on the confirmation page.
+             */
+            checkout_time?: string;
             tax_included?: boolean;
+            /** @description Only enable after the hotel confirms that quoted rates already include VAT and service charge. While false, the booking summary omits the 'Included' tax claim. */
+            tax_inclusion_confirmed?: boolean;
             /** Format: decimal */
             tax_rate_percent?: string;
             /** Format: int64 */
@@ -3274,6 +3310,21 @@ export interface components {
             new_booking_window_minutes: number;
             items: components["schemas"]["QueueItem"][];
         };
+        /** @description One guest-facing price line. `amount` always sums to `total`. */
+        QuoteLineItem: {
+            kind: string;
+            label_en: string;
+            label_sw: string;
+            quantity: number;
+            unit_amount: number;
+            amount: number;
+            nights?: number;
+            guests?: number;
+            /** Format: double */
+            rate_percent?: number;
+            included: boolean;
+            included_amount?: number;
+        };
         QuoteRequestRequest: {
             room_type: string;
             meal_plan: string;
@@ -3300,15 +3351,21 @@ export interface components {
             nightly_rates: components["schemas"]["NightlyRate"][];
             accommodation_total: number;
             meal_total: number;
+            board_total: number;
+            extra_guest_total: number;
+            line_items: components["schemas"]["QuoteLineItem"][];
             /** Format: double */
             discount_percent: number;
             discount_total: number;
             tax_total: number;
             tax_included: boolean;
+            tax_inclusion_confirmed: boolean;
             /** Format: double */
             tax_rate_percent: number;
             total: number;
             cancellation_cutoff_hours: number;
+            cancellation_notice_en: string;
+            cancellation_notice_sw: string;
             /** Format: date-time */
             free_cancellation_until: string | null;
             available_rooms: number;
@@ -3650,13 +3707,23 @@ export interface components {
             readonly accommodation_total: number;
             /** Format: double */
             readonly meal_total: number;
+            readonly board_total: number;
+            readonly extra_guest_total: number;
+            readonly line_items: components["schemas"]["QuoteLineItem"][];
             /** Format: double */
             readonly discount_total: number;
+            readonly tax_total: number;
+            readonly tax_included: boolean;
+            readonly tax_inclusion_confirmed: boolean;
+            /** Format: double */
+            readonly tax_rate_percent: number;
             /** Format: double */
             readonly total: number;
             price_breakdown?: unknown;
             /** Format: int64 */
             cancellation_cutoff_hours?: number;
+            readonly cancellation_notice_en: string;
+            readonly cancellation_notice_sw: string;
             /** Format: date-time */
             free_cancellation_until?: string | null;
             /** Format: date-time */
@@ -3705,7 +3772,19 @@ export interface components {
             frontdesk_escalate_minutes?: number;
             /** Format: int64 */
             frontdesk_undo_seconds?: number;
+            /**
+             * Format: time
+             * @description Shown as the check-in time in emails and on the confirmation page.
+             */
+            checkin_time?: string;
+            /**
+             * Format: time
+             * @description Shown as the check-out time in emails and on the confirmation page.
+             */
+            checkout_time?: string;
             tax_included?: boolean;
+            /** @description Only enable after the hotel confirms that quoted rates already include VAT and service charge. While false, the booking summary omits the 'Included' tax claim. */
+            tax_inclusion_confirmed?: boolean;
             /** Format: decimal */
             tax_rate_percent?: string;
             /** Format: int64 */

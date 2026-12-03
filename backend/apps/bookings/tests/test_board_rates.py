@@ -156,3 +156,40 @@ def test_confirmed_extra_guest_is_1500_per_night(board_plans, code, one_guest_to
     quote = _quote(room, board_plans[code], 2)
 
     assert int(quote.total) == one_guest_total + 1500
+
+
+def test_tax_line_waits_for_hotel_confirmation(board_plans):
+    """No 'Included' tax claim while tax_inclusion_confirmed is false."""
+
+    room = _room("superior", "6000.00")
+    plan = board_plans["breakfast"]
+    checkin = hotel_today() + timedelta(days=10)
+
+    def quote(**kwargs):
+        return calculate_quote(
+            room_type=room,
+            checkin=checkin,
+            checkout=checkin + timedelta(days=1),
+            guests=1,
+            meal_plan=plan,
+            max_nights=30,
+            **kwargs,
+        )
+
+    unconfirmed = quote(tax_included=True, tax_inclusion_confirmed=False)
+    assert [item["kind"] for item in unconfirmed.line_items] == ["board"]
+    assert not any(item.get("included") for item in unconfirmed.line_items)
+
+    confirmed = quote(tax_included=True, tax_inclusion_confirmed=True)
+    tax_lines = [item for item in confirmed.line_items if item["kind"] == "tax"]
+    assert len(tax_lines) == 1
+    assert tax_lines[0]["included"] is True
+    assert tax_lines[0]["amount"] == 0
+    assert tax_lines[0]["included_amount"] > 0
+
+    added = quote(tax_included=False, tax_inclusion_confirmed=False)
+    tax_lines = [item for item in added.line_items if item["kind"] == "tax"]
+    assert len(tax_lines) == 1
+    assert tax_lines[0]["included"] is False
+    assert int(added.total) == 7000 + int(added.tax_total)
+    assert sum(item["amount"] for item in added.line_items) == int(added.total)
