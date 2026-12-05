@@ -26,6 +26,18 @@ SCHEDULES = [
         "minutes": 5,
     },
     {
+        "name": "Remind guests about bank transfer expiry",
+        "func": "apps.payments.bank_transfer.send_bank_transfer_reminders",
+        "schedule_type": "I",
+        "minutes": 30,
+    },
+    {
+        "name": "Expire pending bank transfers",
+        "func": "apps.payments.bank_transfer.expire_bank_transfer_payments",
+        "schedule_type": "I",
+        "minutes": 5,
+    },
+    {
         "name": "Escalate overdue front desk items",
         "func": "apps.frontdesk.services.escalate_overdue_items",
         "schedule_type": "I",

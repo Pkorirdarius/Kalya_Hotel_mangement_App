@@ -106,6 +106,8 @@ class PublicHotelSettingSerializer(serializers.ModelSerializer):
             "bank_account_number",
             "bank_branch",
             "bank_swift",
+            "bank_instructions_en",
+            "bank_instructions_sw",
             "claims_verified",
             "google_reviews_enabled",
             "dinner_plan_enabled",

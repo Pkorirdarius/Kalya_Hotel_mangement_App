@@ -143,12 +143,19 @@ def initiate_booking_payment(
         from apps.bookings.services.bookings import extend_hold_for_bank_transfer
 
         extend_hold_for_bank_transfer(booking)
-        return _persist_result(
+        payment = _persist_result(
             payment,
             _provider_or_error(method).initiate(
                 payment=payment, phone=normalised_phone
             ),
         )
+        try:
+            from .bank_transfer import notify_bank_transfer_instructions
+
+            notify_bank_transfer_instructions(payment)
+        except Exception:
+            logger.exception("Bank transfer instruction notification failed for %s", payment.reference)
+        return payment
 
     try:
         result = _provider_or_error(method).initiate(
@@ -552,4 +559,3 @@ def process_mpesa_callback(payload: dict, *, signature_valid: bool = True) -> Pa
     event.error = ""
     event.save(update_fields=("processed", "error"))
     return event
-

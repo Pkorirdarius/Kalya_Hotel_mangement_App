@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import timedelta
+from decimal import Decimal, InvalidOperation
 
 from django.db import transaction
 from django.utils import timezone
@@ -55,6 +56,7 @@ def _item(
     payment_status: str = "",
     created_at=None,
     minutes: int,
+    extra_actions: list[str] | None = None,
 ) -> dict:
     now = timezone.now()
     created_at = created_at or obj.created_at
@@ -74,7 +76,7 @@ def _item(
         "deadline_at": deadline.isoformat(),
         "seconds_remaining": remaining,
         "overdue": remaining <= 0,
-        "actions": ["confirm", "decline"],
+        "actions": ["confirm", "decline", *(extra_actions or [])],
     }
 
 
@@ -96,8 +98,8 @@ def frontdesk_queue() -> list[dict]:
                 guest_name=booking.guest_name,
                 phone=booking.phone,
                 summary=(
-                    f"{booking.room_type.name_en} · {booking.checkin:%d %b} → "
-                    f"{booking.checkout:%d %b} · {booking.guests} guests · "
+                    f"{booking.room_type.name_en}  {booking.checkin:%d %b} -> "
+                    f"{booking.checkout:%d %b}  {booking.guests} guests  "
                     f"{booking.nights} nights"
                 ),
                 amount=as_kes_int(booking.total),
@@ -116,7 +118,7 @@ def frontdesk_queue() -> list[dict]:
                 guest_name=table.guest_name,
                 phone=table.phone,
                 summary=(
-                    f"Restaurant · {table.date:%d %b} · {table.time:%H:%M} · "
+                    f"Restaurant  {table.date:%d %b}  {table.time:%H:%M}  "
                     f"{table.party_size} guests"
                 ),
                 amount=None,
@@ -135,8 +137,8 @@ def frontdesk_queue() -> list[dict]:
                 guest_name=enquiry.guest_name,
                 phone=enquiry.phone,
                 summary=(
-                    f"Conference · {enquiry.date:%d %b} · "
-                    f"{enquiry.get_session_display()} · {enquiry.people} people · "
+                    f"Conference  {enquiry.date:%d %b}  "
+                    f"{enquiry.get_session_display()}  {enquiry.people} people  "
                     f"{enquiry.get_layout_display()}"
                 ),
                 amount=None,
@@ -155,7 +157,7 @@ def frontdesk_queue() -> list[dict]:
                 guest_name=gym_pass.full_name,
                 phone=gym_pass.phone,
                 summary=(
-                    f"Gym day pass · {gym_pass.date:%d %b} · "
+                    f"Gym day pass  {gym_pass.date:%d %b}  "
                     f"{gym_pass.get_payment_method_display()}"
                 ),
                 amount=as_kes_int(gym_pass.amount),
@@ -173,32 +175,145 @@ def frontdesk_queue() -> list[dict]:
     return items
 
 
-def _booking_confirm(booking: Booking, actor) -> tuple[str, str]:
+def bank_transfer_queue() -> list[dict]:
+    settings_obj = HotelSetting.load()
+    now = timezone.now()
+    items = []
+    payments = (
+        Payment.objects.filter(
+            provider=Payment.Provider.BANK_TRANSFER,
+            status=Payment.Status.PENDING,
+            booking__status=BookingStatus.PENDING_PAYMENT,
+        )
+        .select_related("booking", "booking__room_type")
+        .order_by("booking__hold_expires_at", "created_at")
+    )
+    for payment in payments:
+        booking = payment.booking
+        hold = booking.hold_expires_at
+        seconds_left = int((hold - now).total_seconds()) if hold else None
+        proof = payment.bank_proofs.order_by("-created_at").first()
+        items.append(
+            {
+                "payment_public_id": str(payment.public_id),
+                "payment_reference": payment.reference,
+                "booking_reference": booking.reference,
+                "guest_name": booking.guest_name,
+                "phone": booking.phone,
+                "amount": as_kes_int(payment.amount),
+                "currency": payment.currency,
+                "provider_reference": payment.provider_reference,
+                "status": payment.status,
+                "requires_review": payment.requires_review,
+                "review_reason": payment.review_reason,
+                "hold_expires_at": hold.isoformat() if hold else None,
+                "seconds_left": seconds_left,
+                "overdue": bool(seconds_left is not None and seconds_left <= 0),
+                "proof_count": payment.bank_proofs.count(),
+                "latest_proof_at": proof.created_at.isoformat() if proof else None,
+                "target_minutes": settings_obj.frontdesk_target_minutes,
+            }
+        )
+    return items
+
+
+def _parse_amount(value) -> Decimal:
+    try:
+        amount = Decimal(str(value))
+    except (InvalidOperation, TypeError, ValueError) as exc:
+        raise ActionError("Enter a valid amount.") from exc
+    if amount != amount.quantize(Decimal("1")):
+        raise ActionError("Amount must be a whole KES amount.")
+    if amount <= 0:
+        raise ActionError("Amount must be greater than zero.")
+    return amount
+
+
+def _can_manage_finance(actor) -> bool:
+    return bool(
+        actor
+        and getattr(actor, "is_authenticated", False)
+        and (getattr(actor, "is_superuser", False) or actor.has_role("director", "finance"))
+    )
+
+
+def _booking_confirm(booking: Booking, actor, *, bank_reference: str = "", amount=None) -> tuple[str, str]:
     previous = booking.status
     if booking.status == BookingStatus.PENDING_PAYMENT:
-        payment = booking.payments.filter(
-            provider="bank_transfer", status="pending"
-        ).first()
+        payment = (
+            booking.payments.filter(provider=Payment.Provider.BANK_TRANSFER, status=Payment.Status.PENDING)
+            .order_by("-created_at")
+            .first()
+        )
         if payment:
-            transition(
-                payment,
-                Payment.Status.SUCCEEDED,
-                actor=actor,
-                reason="Confirmed at front desk",
-                metadata={"channel": "front_desk_manual_confirmation"},
-                set_fields={
-                    "paid_at": timezone.now(),
-                    "failure_message": "Confirmed at front desk",
-                },
-            )
-            record_payment_event(
-                event_type=PaymentEvent.EventType.MANUAL_CONFIRMATION,
-                payment=payment,
-                to_status=Payment.Status.SUCCEEDED,
-                actor=actor,
-                reason="Front desk marked the bank transfer as received",
-                metadata={"booking": booking.reference},
-            )
+            bank_reference = str(bank_reference or "").strip()
+            if not bank_reference:
+                raise ActionError("Enter the bank reference or transaction ID.")
+            if amount in (None, ""):
+                raise ActionError("Enter the amount received.")
+            received_amount = _parse_amount(amount)
+
+            if (
+                payment.status == Payment.Status.SUCCEEDED
+                and (payment.provider_reference or "").strip() == bank_reference
+            ):
+                # Idempotent confirmation: same reference already confirmed.
+                pass
+            else:
+                duplicate = (
+                    Payment.objects.filter(
+                        provider=Payment.Provider.BANK_TRANSFER,
+                        provider_reference__iexact=bank_reference,
+                    )
+                    .exclude(pk=payment.pk)
+                    .exists()
+                )
+                if duplicate:
+                    raise ActionError("That bank reference was already used for another payment.")
+
+                if received_amount != payment.amount:
+                    # Pre-check in apply_action records the review flag/audit.
+                    raise ActionError(
+                        "Amount does not match this booking. The payment was sent to the review queue."
+                    )
+
+                transition(
+                    payment,
+                    Payment.Status.SUCCEEDED,
+                    actor=actor,
+                    reason="Confirmed at front desk",
+                    metadata={
+                        "channel": "front_desk_manual_confirmation",
+                        "bank_reference": bank_reference,
+                        "amount": str(received_amount),
+                    },
+                    set_fields={
+                        "paid_at": timezone.now(),
+                        "provider_reference": bank_reference,
+                        "failure_message": "Confirmed at front desk",
+                        "requires_review": False,
+                        "review_reason": "",
+                    },
+                )
+                record_payment_event(
+                    event_type=PaymentEvent.EventType.MANUAL_CONFIRMATION,
+                    payment=payment,
+                    to_status=Payment.Status.SUCCEEDED,
+                    actor=actor,
+                    reason="Front desk marked the bank transfer as received",
+                    metadata={
+                        "booking": booking.reference,
+                        "bank_reference": bank_reference,
+                        "amount": str(received_amount),
+                    },
+                )
+                record_audit(
+                    "payments.bank_transfer.confirmed",
+                    actor=actor,
+                    entity_type="payment",
+                    entity_id=str(payment.public_id),
+                    metadata={"booking": booking.reference, "bank_reference": bank_reference},
+                )
         # The state machine treats "payment received" and "confirmed by the
         # front desk" as separate steps, so walk through both explicitly.
         transition_booking(
@@ -217,7 +332,61 @@ def _booking_decline(booking: Booking, actor) -> tuple[str, str]:
     return previous, booking.status
 
 
-@transaction.atomic
+def _handle_bank_amount_mismatch(*, booking: Booking, actor, bank_reference: str, amount) -> None:
+    payment = (
+        Payment.objects.filter(
+            booking=booking,
+            provider=Payment.Provider.BANK_TRANSFER,
+            status=Payment.Status.PENDING,
+        )
+        .order_by("-created_at")
+        .first()
+    )
+    if not payment:
+        return
+    bank_reference = str(bank_reference or "").strip()
+    if not bank_reference or amount in (None, ""):
+        return
+    received_amount = _parse_amount(amount)
+    if received_amount == payment.amount:
+        return
+    mismatch_reason = (
+        f"Amount mismatch: expected KES {int(payment.amount)}, received KES {int(received_amount)}."
+    )
+    Payment.objects.filter(pk=payment.pk).update(
+        requires_review=True,
+        review_reason=mismatch_reason,
+        updated_at=timezone.now(),
+    )
+    record_payment_event(
+        event_type=PaymentEvent.EventType.SECURITY_EVENT,
+        payment=payment,
+        from_status=payment.status,
+        to_status=payment.status,
+        actor=actor,
+        reason="Bank transfer amount mismatch moved to review",
+        metadata={
+            "booking": booking.reference,
+            "bank_reference": bank_reference,
+            "expected_amount": str(payment.amount),
+            "received_amount": str(received_amount),
+        },
+    )
+    record_audit(
+        "payments.bank_transfer.amount_mismatch",
+        actor=actor,
+        entity_type="payment",
+        entity_id=str(payment.public_id),
+        metadata={
+            "booking": booking.reference,
+            "bank_reference": bank_reference,
+            "expected_amount": str(payment.amount),
+            "received_amount": str(received_amount),
+        },
+    )
+    raise BankAmountMismatch("Amount does not match this booking. The payment was sent to the review queue.")
+
+
 def apply_action(
     *,
     entity_type: str,
@@ -225,6 +394,36 @@ def apply_action(
     action: str,
     actor,
     request_id: str = "",
+    bank_reference: str = "",
+    amount=None,
+) -> DeskAction:
+    # Amount mismatch must be recorded for staff review even though confirmation fails.
+    if entity_type == "booking" and action == "confirm":
+        booking = Booking.objects.filter(pk=entity_id).first()
+        if booking and booking.status == BookingStatus.PENDING_PAYMENT:
+            # Run outside the action transaction so the review flag persists on mismatch.
+            _handle_bank_amount_mismatch(booking=booking, actor=actor, bank_reference=bank_reference, amount=amount)
+    return _apply_action_atomic(
+        entity_type=entity_type,
+        entity_id=entity_id,
+        action=action,
+        actor=actor,
+        request_id=request_id,
+        bank_reference=bank_reference,
+        amount=amount,
+    )
+
+
+@transaction.atomic
+def _apply_action_atomic(
+    *,
+    entity_type: str,
+    entity_id: int,
+    action: str,
+    actor,
+    request_id: str = "",
+    bank_reference: str = "",
+    amount=None,
 ) -> DeskAction:
     entity_type = entity_type.strip()
     action = action.strip()
@@ -262,32 +461,47 @@ def apply_action(
         previous = latest.previous_status
         current = obj.status
         if entity_type == "booking":
-            restore_booking_status(obj, previous, actor=actor, request_id=request_id)
-            if previous == BookingStatus.PENDING_PAYMENT:
-                # The confirmation may have marked a pending bank transfer as
-                # paid. Undo that too so a mistaken click cannot invent money.
-                payment = (
-                    obj.payments.filter(
-                        provider="bank_transfer",
-                        status=Payment.Status.SUCCEEDED,
-                        failure_message="Confirmed at front desk",
-                    )
-                    .order_by("-updated_at")
-                    .first()
+            payment = (
+                obj.payments.filter(
+                    provider=Payment.Provider.BANK_TRANSFER,
+                    status=Payment.Status.SUCCEEDED,
+                    failure_message="Confirmed at front desk",
                 )
-                if payment is not None:
-                    transition(
-                        payment,
-                        Payment.Status.PENDING,
-                        actor=actor,
-                        reason="Front desk undid a bank-transfer confirmation",
-                        force=True,  # audited staff correction, not a provider event
-                        metadata={"undo_of": latest.pk},
-                        set_fields={
-                            "paid_at": None,
-                            "failure_message": "",
-                        },
-                    )
+                .order_by("-updated_at")
+                .first()
+            )
+            if payment is not None and not _can_manage_finance(actor):
+                raise ActionError("Only finance or a director can undo a bank transfer confirmation.")
+            restore_booking_status(obj, previous, actor=actor, request_id=request_id)
+            if previous == BookingStatus.PENDING_PAYMENT and payment is not None:
+                transition(
+                    payment,
+                    Payment.Status.PENDING,
+                    actor=actor,
+                    reason="Front desk undid a bank-transfer confirmation",
+                    force=True,  # audited staff correction, not a provider event
+                    metadata={"undo_of": latest.pk},
+                    set_fields={
+                        "paid_at": None,
+                        "failure_message": "",
+                    },
+                )
+                record_payment_event(
+                    event_type=PaymentEvent.EventType.MANUAL_CONFIRMATION,
+                    payment=payment,
+                    from_status=Payment.Status.SUCCEEDED,
+                    to_status=Payment.Status.PENDING,
+                    actor=actor,
+                    reason="Bank transfer confirmation undone",
+                    metadata={"booking": obj.reference, "undo_of": latest.pk},
+                )
+                record_audit(
+                    "payments.bank_transfer.undo",
+                    actor=actor,
+                    entity_type="payment",
+                    entity_id=str(payment.public_id),
+                    metadata={"booking": obj.reference},
+                )
         else:
             obj.status = previous
             if entity_type == "gym_pass" and current == GymDayPass.Status.CONFIRMED:
@@ -323,7 +537,7 @@ def apply_action(
         ):
             raise ActionError("This booking is no longer waiting for a decision.")
         if action == "confirm":
-            previous, new = _booking_confirm(obj, actor)
+            previous, new = _booking_confirm(obj, actor, bank_reference=bank_reference, amount=amount)
         else:
             previous, new = _booking_decline(obj, actor)
     elif entity_type == "table_booking":
@@ -427,7 +641,7 @@ def escalate_overdue_items() -> int:
             notify_escalation(
                 booking,
                 label="Room booking",
-                detail=f"{booking.room_type.name_en} · {booking.checkin} → {booking.checkout}",
+                detail=f"{booking.room_type.name_en}  {booking.checkin} -> {booking.checkout}",
             )
             booking.escalated_at = now
             booking.save(update_fields=("escalated_at", "updated_at"))
@@ -443,7 +657,7 @@ def escalate_overdue_items() -> int:
         notify_escalation(
             table,
             label="Table booking",
-            detail=f"{table.date} {table.time:%H:%M} · {table.party_size} guests",
+            detail=f"{table.date} {table.time:%H:%M}  {table.party_size} guests",
         )
         table.escalated_at = now
         table.save(update_fields=("escalated_at", "updated_at"))
@@ -459,7 +673,7 @@ def escalate_overdue_items() -> int:
         notify_escalation(
             enquiry,
             label="Conference enquiry",
-            detail=f"{enquiry.date} · {enquiry.get_session_display()}",
+            detail=f"{enquiry.date}  {enquiry.get_session_display()}",
         )
         enquiry.escalated_at = now
         enquiry.save(update_fields=("escalated_at", "updated_at"))
@@ -475,7 +689,7 @@ def escalate_overdue_items() -> int:
         notify_escalation(
             gym_pass,
             label="Gym day pass",
-            detail=f"{gym_pass.date} · {gym_pass.full_name}",
+            detail=f"{gym_pass.date}  {gym_pass.full_name}",
         )
         gym_pass.escalated_at = now
         gym_pass.save(update_fields=("escalated_at", "updated_at"))

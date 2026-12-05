@@ -27,6 +27,15 @@ def _initiate(api, reference, **body):
 
 
 def test_bank_transfer_extends_hold_beyond_stay_hold(api, booking_payload):
+    from apps.common.models import HotelSetting
+    hs = HotelSetting.load()
+    hs.bank_name = "Equity Bank Kenya"
+    hs.bank_account_name = "Kalya Hotel"
+    hs.bank_account_number = "0123456789"
+    hs.bank_branch = "Kapenguria"
+    hs.bank_instructions_en = "Use your booking reference as payment narration."
+    hs.bank_instructions_sw = "Tumia nambari ya uhifadhi kama maelezo ya malipo."
+    hs.save()
     reference = _create_booking(api, booking_payload)
     booking = Booking.objects.get(reference=reference)
     standard_hold = booking.hold_expires_at

@@ -114,6 +114,14 @@ class HotelSetting(TimeStampedModel):
     bank_account_number = models.CharField(max_length=60, blank=True)
     bank_branch = models.CharField(max_length=120, blank=True)
     bank_swift = models.CharField(max_length=40, blank=True)
+    bank_instructions_en = models.TextField(
+        blank=True,
+        help_text="Guest-facing English bank transfer instructions.",
+    )
+    bank_instructions_sw = models.TextField(
+        blank=True,
+        help_text="Guest-facing Kiswahili bank transfer instructions.",
+    )
 
     # Feature gates for unconfirmed marketing claims.
     claims_verified = models.BooleanField(
@@ -148,6 +156,22 @@ class HotelSetting(TimeStampedModel):
     def load(cls) -> "HotelSetting":
         record, _ = cls.objects.get_or_create(pk=1)
         return record
+
+    @property
+    def bank_transfer_configured(self) -> bool:
+        from apps.payments.banking import get_bank_config
+        return get_bank_config().configured
+
+    def bank_transfer_instructions(self) -> dict[str, str]:
+        return {
+            "bank_name": (self.bank_name or "").strip(),
+            "account_name": (self.bank_account_name or "").strip(),
+            "account_number": (self.bank_account_number or "").strip(),
+            "branch": (self.bank_branch or "").strip(),
+            "swift": (self.bank_swift or "").strip(),
+            "instructions_en": (self.bank_instructions_en or "").strip(),
+            "instructions_sw": (self.bank_instructions_sw or "").strip(),
+        }
 
 
 class AuditLog(models.Model):

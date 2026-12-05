@@ -86,6 +86,25 @@ def _public_context():
     }
 
 
+def send_templated_email(*, subject: str, to: list[str], template_txt: str, template_html: str | None = None, context: dict | None = None) -> None:
+    context = {**_public_context(), **(context or {})}
+    text_body = render_to_string(template_txt, context)
+    html_body = render_to_string(template_html, context) if template_html else None
+    for recipient in to:
+        if not recipient:
+            continue
+        message = EmailMultiAlternatives(
+            subject=subject,
+            body=text_body,
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            to=[recipient],
+        )
+        if html_body:
+            message.attach_alternative(html_body, "text/html")
+        message.send(fail_silently=False)
+        _log("email", "generic", recipient, subject, True, "", None)
+
+
 def guest_language(value: str | None) -> str:
     """Return a supported guest language, falling back to English."""
 
